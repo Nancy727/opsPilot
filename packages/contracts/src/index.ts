@@ -1,0 +1,12 @@
+import type { z } from 'zod';
+import type * as s from './schemas';
+export * as schemas from './schemas';
+export * from './routes';
+export * from './client';
+export type Monitor = z.output<typeof s.monitor>; export type Check = z.output<typeof s.check>; export type Series = z.output<typeof s.series>;
+export type Incident = z.output<typeof s.incident>; export type IncidentDetail = z.output<typeof s.incidentDetail>; export type Evidence = z.output<typeof s.evidence>;
+export type Action = z.output<typeof s.action>; export type Deployment = z.output<typeof s.deployment>; export type WorkflowRun = z.output<typeof s.workflowRun>;
+export type KnowledgeDocument = z.output<typeof s.document>; export type Board = z.output<typeof s.board>; export type Pin = z.output<typeof s.pin>;
+export type Channel = z.output<typeof s.channel>; export type Integration = z.output<typeof s.integration>; export type StatusPage = z.output<typeof s.statusPage>;
+export type PublicStatus = z.output<typeof s.publicStatus>; export type Overview = z.output<typeof s.overview>; export type Usage = z.output<typeof s.usage>; export type Me = z.output<typeof s.me>;
+export type ErrorCode = z.output<typeof s.errorCode>; export type DiagnosisRecord = z.output<typeof s.diagnosis>; export type AnswerRecord = z.output<typeof s.answer>; export type ReportRecord = z.output<typeof s.report>;
