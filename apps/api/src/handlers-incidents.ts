@@ -1,6 +1,6 @@
 import { availability, chunk, describeFingerprint, intentOf, KNOWLEDGE, MINUTE, rank, redact, ruleAnswer, ruleDiagnosis, safeMarkdown, terms, type Candidate, type Diagnosis, type EvidenceItem, type Match, type Snapshot, expectedSlots } from '@opspilot/domain';
 import { actionDto, approve, getAction, propose, type ActionRow } from './actions';
-import { infer } from './ai';
+import { aiOptIn, infer } from './ai';
 import { deploymentsDto, docDto, INC, incidentDto, incidentRow, monitorRow, type DepRow, type DocRow, type IncRow } from './dto';
 import type { Ctx } from './env';
 import { guardedVersion, insertEvent, insertEvidence } from './monitoring';
@@ -26,7 +26,7 @@ async function buildSnapshot(c: H, i: IncRow, question = ''): Promise<{ snap: Sn
 }
 interface DiagRow { id: string; evidence_version: number; engine: 'rules' | 'ai'; fallback_reason: string | null; validated_json: string; created_at: number }
 const diagDto = (d: DiagRow) => ({ id: d.id, engine: d.engine, fallbackReason: d.fallback_reason, evidenceVersion: d.evidence_version, createdAt: iso(d.created_at), result: JSON.parse(d.validated_json) as Diagnosis });
-const optedIn = async (c: H) => !!(await one<{ x: number }>(c.db, 'SELECT ai_opt_in AS x FROM users WHERE id=?', c.owner))?.x;
+const optedIn = (c: H) => aiOptIn(c, c.owner);
 export interface RunRow { id: string; monitor_id: string | null; repo: string; workflow: string; branch: string; sha: string; run_id: string; attempt: number; status: string; conclusion: string | null; url: string | null; observed_at: number }
 export const runDto = (r: RunRow) => ({ id: r.id, monitorId: r.monitor_id, repo: r.repo, workflow: r.workflow, branch: r.branch, sha: r.sha, runId: r.run_id, attempt: r.attempt, status: r.status, conclusion: r.conclusion, url: r.url, at: iso(r.observed_at) });
 const guard = async (f: () => Promise<unknown>) => { try { await f(); } catch (e) { if (isGuard(e)) throw conflict(); throw e; } };

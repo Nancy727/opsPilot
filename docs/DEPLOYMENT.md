@@ -37,7 +37,7 @@ Repeat the steps with the top-level configuration, separate credentials and expl
 
 ## Rollback checklist
 
-- [ ] Set `ACTIONS_ENABLED` and `AI_ENABLED` to `false` and deploy
+- [ ] Set `ACTIONS_ENABLED`, `FIXES_ENABLED` and `AI_ENABLED` to `false` and deploy
 - [ ] Run `pnpm exec wrangler rollback` to return to the previous Worker version
 - [ ] Redeploy the previous site version in Render or Vercel
 - [ ] Confirm that `scheduler_health.completed_at` keeps moving in every bucket

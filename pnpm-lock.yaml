@@ -131,6 +131,19 @@ importers:
         specifier: ^8.4.6
         version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
 
+  connector:
+    dependencies:
+      '@opspilot/contracts':
+        specifier: workspace:*
+        version: link:../packages/contracts
+      '@opspilot/domain':
+        specifier: workspace:*
+        version: link:../packages/domain
+    devDependencies:
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+
   packages/contracts:
     dependencies:
       zod:

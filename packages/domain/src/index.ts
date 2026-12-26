@@ -8,3 +8,5 @@ export * from './diagnosis';
 export * from './policy';
 export * from './report';
 export * from './demo';
+export * from './correlate';
+export * from './pipeline';

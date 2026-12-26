@@ -14,7 +14,7 @@ export const errorBody = z.strictObject({ error: z.strictObject({ code: errorCod
 export const meta = z.strictObject({ requestId: z.string(), nextCursor: nStr, serverTime: iso });
 
 export const preferences = z.strictObject({ aiOptIn: z.boolean(), alertLabel: z.enum(['alias', 'service']) });
-export const me = z.strictObject({ id, login: z.string(), preferences, authenticatedAt: iso, sessionExpiresAt: iso, capabilities: z.strictObject({ ai: z.boolean(), github: z.boolean(), githubRetry: z.boolean(), telegram: z.boolean(), discord: z.boolean(), hostSuffixes: z.array(z.string()) }) });
+export const me = z.strictObject({ id, login: z.string(), preferences, authenticatedAt: iso, sessionExpiresAt: iso, capabilities: z.strictObject({ ai: z.boolean(), github: z.boolean(), githubRetry: z.boolean(), githubFix: z.boolean(), telegram: z.boolean(), discord: z.boolean(), hostSuffixes: z.array(z.string()) }) });
 export const monitor = z.strictObject({
   id, name: z.string(), environment, url: z.string(), host: z.string(), expected, marker: nStr, status: displayStatus, statusReason: z.string(), lastCheckAt: nIso, lastResult: z.enum(['ok', 'fail', 'unknown', 'throttled']).nullable(), lastCode: nNum, lastLatencyMs: nNum, lastReason: nStr,
   verification: z.enum(['pending', 'verified', 'expired']), verifiedUntil: nIso, paused: z.boolean(), latencyBudgetMs: z.number(), activeIncidentId: nStr, dependencies: z.array(id), version: z.number().int(), createdAt: iso,
@@ -52,7 +52,7 @@ export const resourceType = z.enum(['monitor', 'incident', 'document', 'deployme
 export const pin = z.strictObject({ resourceType, resourceId: id });
 export const board = z.strictObject({ id, name: z.string(), pins: z.array(pin), version: z.number().int(), createdAt: iso });
 export const repository = z.strictObject({ id, repoId: z.string(), fullName: z.string(), private: z.boolean(), monitorId: nStr, retryAllowed: z.boolean() });
-export const integration = z.strictObject({ id, provider: z.enum(['github', 'github_retry']), account: z.string(), permissions: z.array(z.string()), revoked: z.boolean(), createdAt: iso, repositories: z.array(repository) });
+export const integration = z.strictObject({ id, provider: z.enum(['github', 'github_retry', 'github_fix']), account: z.string(), permissions: z.array(z.string()), revoked: z.boolean(), createdAt: iso, repositories: z.array(repository) });
 export const channel = z.strictObject({ id, provider: z.enum(['telegram', 'discord']), label: z.string(), state: z.enum(['pairing', 'awaiting_confirmation', 'active', 'disabled', 'revoked']), createdAt: iso, lastDelivery: z.strictObject({ state: z.string(), at: iso }).nullable() });
 export const channelCreated = z.strictObject({ channel, pairing: z.strictObject({ code: z.string(), command: z.string(), expiresAt: iso }).nullable() });
 export const delivery = z.strictObject({ id, event: z.string(), state: z.enum(['pending', 'sending', 'sent', 'failed', 'cancelled']), attempts: z.number(), lastError: nStr, nextAt: nIso, updatedAt: iso });
@@ -85,7 +85,7 @@ export const body = {
   documentPatch: z.strictObject({ version: z.number().int(), title: z.string().trim().min(1).max(120).optional(), body: z.string().trim().min(1).max(40_000).optional(), monitorId: id.nullable().optional(), archived: z.boolean().optional() }),
   boardCreate: z.strictObject({ name }), boardPatch: z.strictObject({ name, version: z.number().int() }),
   pins: z.strictObject({ version: z.number().int(), pins: z.array(pin).max(100) }),
-  githubStart: z.strictObject({ access: z.enum(['read', 'retry']).default('read') }),
+  githubStart: z.strictObject({ access: z.enum(['read', 'retry', 'fix']).default('read') }),
   repositories: z.strictObject({ repositories: z.array(z.strictObject({ repoId: z.string().regex(/^\d{1,20}$/), monitorId: id.nullable() })).max(20) }),
   channelCreate: z.discriminatedUnion('provider', [z.strictObject({ provider: z.literal('telegram') }), z.strictObject({ provider: z.literal('discord'), webhookUrl: z.string().max(300) })]),
   channelPatch: z.strictObject({ enabled: z.boolean() }),

@@ -26,6 +26,12 @@ flowchart TD
 | `apps/api/src` | Worker: router, handlers, scheduler, probe, outbox, GitHub, actions |
 | `apps/api/dev` | Local fixtures. Lint rules and a bundle check keep them out of production |
 | `apps/web` | Routes, board, 3D scenes and their SVG equivalents |
+| `apps/api/src/pipelines.ts` | Runs, log retrieval, analysis, correlation, recovery and history |
+| `apps/api/src/connectors.ts` | Connector and Grafana webhooks, containers, metrics and alerts |
+| `apps/api/src/fixes.ts`, `reruns.ts` | Suggested changes, draft pull requests and approved reruns |
+| `apps/api/src/command.ts`, `copilot.ts` | Dashboard, release comparison and Copilot |
+| `packages/domain/src/logs.ts`, `patch.ts`, `correlate.ts` | Pure logic for reading logs, building edits and linking events |
+| `connector` | The program that reads Jenkins, Docker and Prometheus |
 | `apps/web/src/buddy` | Pilot Buddy. Add a topic in `registry.ts` with a route and an element ID; a test fails if either does not exist |
 
 ## One scheduled check
@@ -37,6 +43,16 @@ flowchart TD
 5. One D1 batch writes the check, slot, monitor, incident, event, evidence and outbox rows.
 
 D1 has no conditional rollback. The batch therefore writes `NULL` into a `NOT NULL` column when the lease or version does not match, which makes D1 abort every statement in it.
+
+## One failed pipeline
+
+1. GitHub sends a signed webhook. The run is stored and its log is marked as pending.
+2. The next cron minute gets a short-lived token for that repository, reads the job results and downloads the end of the failed job's log.
+3. The log is redacted, the first real error is found, and source lines are checked against the file at that commit.
+4. A 6 KB excerpt, the explanation and a search entry are saved together. The rest of the log is discarded.
+5. If the owner asks, the same files are read again to build an exact edit. After approval, a third app opens a draft pull request.
+
+Jenkins differs only at the start: the connector sends the end of the log with the build, already redacted.
 
 ## Decisions where the contract left room
 

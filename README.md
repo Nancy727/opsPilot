@@ -41,6 +41,16 @@ The seed moves the local clock forward, so times appear a few hours ahead. `pnpm
 
 Set `ALL_BROWSERS=1` to add Firefox and WebKit. Set `CHROMIUM_PATH` to use an installed Chromium.
 
+## Connect Jenkins, Docker and Prometheus
+
+Create a connector on the Integrations page, save the settings it shows as `opspilot-connector.json`, then run:
+
+```sh
+pnpm connector
+```
+
+It only makes outgoing requests. Setup for every provider is in [docs/PROVIDERS.md](docs/PROVIDERS.md).
+
 ## Local fixture controls
 
 These routes exist only in `apps/api/dev`, which the production entry point does not import. Send JSON with POST to `http://localhost:8787`:

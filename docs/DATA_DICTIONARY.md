@@ -1,6 +1,6 @@
 # Data dictionary
 
-Generated from `apps/api/migrations/0001_init.sql`. Times are UTC epoch milliseconds. Keys and constraints are in the migration.
+Generated from the files in `apps/api/migrations`. Times are UTC epoch milliseconds. Keys and constraints are in the migration.
 
 ## users
 
@@ -582,3 +582,273 @@ Hosts the operator blocked.
 | `host` | TEXT | Yes |
 | `reason` | TEXT | Yes |
 | `created_at` | INTEGER | Yes |
+
+## connectors
+
+Local connectors and Grafana webhooks. Only a hash of each token is kept.
+
+| Column | Type | Required |
+| --- | --- | --- |
+| `id` | TEXT | Yes |
+| `owner_id` | TEXT | Yes |
+| `kind` | TEXT | Yes |
+| `name` | TEXT | Yes |
+| `secret_hash` | TEXT | Yes |
+| `sources` | TEXT | Yes |
+| `last_seen_at` | INTEGER | No |
+| `version` | TEXT | No |
+| `revoked_at` | INTEGER | No |
+| `created_at` | INTEGER | Yes |
+
+## fix_apps
+
+GitHub App installations that may open pull requests.
+
+| Column | Type | Required |
+| --- | --- | --- |
+| `id` | TEXT | Yes |
+| `owner_id` | TEXT | Yes |
+| `external_id` | TEXT | Yes |
+| `account` | TEXT | Yes |
+| `permissions` | TEXT | Yes |
+| `repositories` | TEXT | Yes |
+| `revoked_at` | INTEGER | No |
+| `created_at` | INTEGER | Yes |
+
+## links
+
+Owner-made links from jobs, containers, metrics and alerts to services.
+
+| Column | Type | Required |
+| --- | --- | --- |
+| `owner_id` | TEXT | Yes |
+| `kind` | TEXT | Yes |
+| `key` | TEXT | Yes |
+| `monitor_id` | TEXT | No |
+| `repo_ref` | TEXT | No |
+
+## pipeline_runs
+
+Runs from GitHub Actions and Jenkins. Up to 200 for each owner, for 30 days.
+
+| Column | Type | Required |
+| --- | --- | --- |
+| `id` | TEXT | Yes |
+| `owner_id` | TEXT | Yes |
+| `provider` | TEXT | Yes |
+| `source` | TEXT | Yes |
+| `repo_ref` | TEXT | No |
+| `connector_id` | TEXT | No |
+| `external_id` | TEXT | Yes |
+| `attempt` | INTEGER | Yes |
+| `name` | TEXT | Yes |
+| `branch` | TEXT | No |
+| `sha` | TEXT | No |
+| `status` | TEXT | Yes |
+| `conclusion` | TEXT | No |
+| `url` | TEXT | No |
+| `started_at` | INTEGER | No |
+| `finished_at` | INTEGER | No |
+| `observed_at` | INTEGER | Yes |
+| `log_state` | TEXT | Yes |
+| `log_detail` | TEXT | No |
+| `log_tries` | INTEGER | Yes |
+
+## pipeline_jobs
+
+Jobs or stages of a run.
+
+| Column | Type | Required |
+| --- | --- | --- |
+| `run_id` | TEXT | Yes |
+| `owner_id` | TEXT | Yes |
+| `external_id` | TEXT | Yes |
+| `attempt` | INTEGER | Yes |
+| `position` | INTEGER | Yes |
+| `name` | TEXT | Yes |
+| `status` | TEXT | Yes |
+| `conclusion` | TEXT | No |
+| `started_at` | INTEGER | No |
+| `finished_at` | INTEGER | No |
+| `steps` | TEXT | Yes |
+
+## analyses
+
+A redacted log excerpt and its explanation, one for each attempt.
+
+| Column | Type | Required |
+| --- | --- | --- |
+| `id` | TEXT | Yes |
+| `owner_id` | TEXT | Yes |
+| `run_id` | TEXT | Yes |
+| `attempt` | INTEGER | Yes |
+| `stage` | TEXT | No |
+| `step` | TEXT | No |
+| `signature` | TEXT | No |
+| `error_text` | TEXT | No |
+| `excerpt` | TEXT | Yes |
+| `excerpt_start` | INTEGER | Yes |
+| `error_line` | INTEGER | No |
+| `total_lines` | INTEGER | Yes |
+| `partial` | INTEGER | Yes |
+| `redactions` | INTEGER | Yes |
+| `report` | TEXT | Yes |
+| `engine` | TEXT | Yes |
+| `fallback_reason` | TEXT | No |
+| `result` | TEXT | Yes |
+| `created_at` | INTEGER | Yes |
+
+## fixes
+
+Suggested code changes and the pull request that came from each.
+
+| Column | Type | Required |
+| --- | --- | --- |
+| `id` | TEXT | Yes |
+| `owner_id` | TEXT | Yes |
+| `run_id` | TEXT | Yes |
+| `engine` | TEXT | Yes |
+| `title` | TEXT | Yes |
+| `rationale` | TEXT | Yes |
+| `repo` | TEXT | Yes |
+| `repo_id` | TEXT | Yes |
+| `branch` | TEXT | Yes |
+| `sha` | TEXT | Yes |
+| `files` | TEXT | Yes |
+| `hunks` | TEXT | Yes |
+| `state` | TEXT | Yes |
+| `approval_hash` | TEXT | No |
+| `expires_at` | INTEGER | No |
+| `pr_url` | TEXT | No |
+| `pr_number` | INTEGER | No |
+| `detail` | TEXT | No |
+| `version` | INTEGER | Yes |
+| `created_at` | INTEGER | Yes |
+| `updated_at` | INTEGER | Yes |
+
+## pipeline_actions
+
+Approved reruns.
+
+| Column | Type | Required |
+| --- | --- | --- |
+| `id` | TEXT | Yes |
+| `owner_id` | TEXT | Yes |
+| `run_id` | TEXT | Yes |
+| `kind` | TEXT | Yes |
+| `external_id` | TEXT | Yes |
+| `attempt` | INTEGER | Yes |
+| `sha` | TEXT | No |
+| `approval_hash` | TEXT | Yes |
+| `expires_at` | INTEGER | Yes |
+| `state` | TEXT | Yes |
+| `detail` | TEXT | No |
+| `polls` | INTEGER | Yes |
+| `next_poll_at` | INTEGER | No |
+| `history` | TEXT | Yes |
+| `version` | INTEGER | Yes |
+| `created_at` | INTEGER | Yes |
+| `updated_at` | INTEGER | Yes |
+
+## containers
+
+Latest state of each container.
+
+| Column | Type | Required |
+| --- | --- | --- |
+| `id` | TEXT | Yes |
+| `owner_id` | TEXT | Yes |
+| `connector_id` | TEXT | Yes |
+| `name` | TEXT | Yes |
+| `image` | TEXT | Yes |
+| `state` | TEXT | Yes |
+| `health` | TEXT | No |
+| `restarts` | INTEGER | Yes |
+| `exit_code` | INTEGER | No |
+| `oom` | INTEGER | Yes |
+| `memory_bytes` | INTEGER | No |
+| `memory_limit` | INTEGER | No |
+| `started_at` | INTEGER | No |
+| `bad_since` | INTEGER | No |
+| `excerpt` | TEXT | No |
+| `observed_at` | INTEGER | Yes |
+
+## metrics
+
+Latest value and up to 144 readings for each Prometheus query.
+
+| Column | Type | Required |
+| --- | --- | --- |
+| `id` | TEXT | Yes |
+| `owner_id` | TEXT | Yes |
+| `connector_id` | TEXT | Yes |
+| `key` | TEXT | Yes |
+| `label` | TEXT | Yes |
+| `query` | TEXT | Yes |
+| `unit` | TEXT | Yes |
+| `warn_above` | REAL | No |
+| `points` | TEXT | Yes |
+| `last_value` | REAL | No |
+| `breach_since` | INTEGER | No |
+| `observed_at` | INTEGER | Yes |
+
+## alerts
+
+Grafana alerts.
+
+| Column | Type | Required |
+| --- | --- | --- |
+| `id` | TEXT | Yes |
+| `owner_id` | TEXT | Yes |
+| `connector_id` | TEXT | Yes |
+| `fingerprint` | TEXT | Yes |
+| `name` | TEXT | Yes |
+| `summary` | TEXT | Yes |
+| `severity` | TEXT | Yes |
+| `state` | TEXT | Yes |
+| `labels` | TEXT | Yes |
+| `url` | TEXT | No |
+| `starts_at` | INTEGER | Yes |
+| `ends_at` | INTEGER | No |
+| `observed_at` | INTEGER | Yes |
+
+## memories
+
+Past failures that can be searched.
+
+| Column | Type | Required |
+| --- | --- | --- |
+| `id` | TEXT | Yes |
+| `owner_id` | TEXT | Yes |
+| `kind` | TEXT | Yes |
+| `ref_id` | TEXT | Yes |
+| `title` | TEXT | Yes |
+| `text` | TEXT | Yes |
+| `signature` | TEXT | No |
+| `monitor_id` | TEXT | No |
+| `resolved` | INTEGER | Yes |
+| `at` | INTEGER | Yes |
+
+## memory_terms
+
+Search index for past failures.
+
+| Column | Type | Required |
+| --- | --- | --- |
+| `owner_id` | TEXT | Yes |
+| `term` | TEXT | Yes |
+| `memory_id` | TEXT | Yes |
+
+## conversations
+
+Copilot conversations.
+
+| Column | Type | Required |
+| --- | --- | --- |
+| `id` | TEXT | Yes |
+| `owner_id` | TEXT | Yes |
+| `title` | TEXT | Yes |
+| `subject` | TEXT | No |
+| `messages` | TEXT | Yes |
+| `created_at` | INTEGER | Yes |
+| `updated_at` | INTEGER | Yes |

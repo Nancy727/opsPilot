@@ -1,10 +1,13 @@
 import { availability, BUCKETS, DAY, expectedSlots, floorDay, floorMinute, histogram, HOUR, isDue, MINUTE, allows, guardLevel, type Cadence } from '@opspilot/domain';
 import { reconcile } from './actions';
+import { prune } from './connectors';
 import type { Ctx, Deps, Env } from './env';
 import { recordScheduled, type MonitorRow } from './monitoring';
 import { dispatch } from './notify';
+import { analysePending, rememberIncidents } from './pipelines';
 import { checkProof, probe } from './probe';
 import { adjustCadence, bump, cadence, COST, usageRatio } from './quota';
+import { reconcileReruns } from './reruns';
 import { all, newId, one, run } from './util';
 
 export const LEASE = 45_000;
@@ -32,11 +35,15 @@ export async function tick(env: Env, deps: Deps, scheduledTime: number) {
   const step = async (name: string, f: () => Promise<unknown>) => { try { await f(); } catch (e) { console.error(JSON.stringify({ event: 'scheduler_step_failed', step: name, name: (e as Error).name })); } };
   await step('dispatch', () => dispatch(c));
   await step('reconcile', () => reconcile(c));
+  await step('reruns', () => reconcileReruns(c));
+  if (ok.probes) await step('logs', () => analysePending(c));
   await step('usage', () => c.db.batch([bump(c, 'writes', COST.tickWrites + probes * COST.checkWrites), bump(c, 'reads', COST.tickReads + probes * COST.checkReads), bump(c, 'requests', 1)]));
   const minute = Math.floor(slot / MINUTE) % 60;
   if (minute % 10 === 3) await step('cadence', () => adjustCadence(c, g));
   if (minute === 17) await step('reverify', () => reverify(c));
   if (minute % 10 === 4) await step('rollup', () => rollup(c, periods));
+  if (minute % 10 === 6) await step('history', () => rememberIncidents(c));
+  if (minute === 41 && ok.probes) await step('prune', () => c.db.batch(prune(c)));
   if (minute % 10 === 8) await step('purge_accounts', () => purgeAccounts(c));
   if (minute === 29 && ok.probes) await step('retention', () => retention(c));
   return { bucket, probes, failures };
@@ -87,7 +94,7 @@ export async function retention(c: Ctx) {
 export async function purgeAccounts(c: Ctx) {
   for (const u of await all<{ id: string }>(c.db, 'SELECT id FROM users WHERE deleted_at IS NOT NULL LIMIT 2')) {
     let left = false;
-    for (const [t, k] of [['checks', 'id'], ['events', 'id'], ['chunks', 'id'], ['outbox', 'id'], ['deployments', 'id'], ['workflow_runs', 'id'], ['audit', 'id']] as const) if ((await run(c.db, `DELETE FROM ${t} WHERE ${k} IN (SELECT ${k} FROM ${t} WHERE owner_id=? LIMIT 300)`, u.id)) === 300) left = true;
+    for (const [t, k] of [['checks', 'id'], ['events', 'id'], ['chunks', 'id'], ['outbox', 'id'], ['deployments', 'id'], ['workflow_runs', 'id'], ['pipeline_runs', 'id'], ['alerts', 'id'], ['memories', 'id'], ['audit', 'id']] as const) if ((await run(c.db, `DELETE FROM ${t} WHERE ${k} IN (SELECT ${k} FROM ${t} WHERE owner_id=? LIMIT 300)`, u.id)) === 300) left = true;
     if (!left) await run(c.db, 'DELETE FROM users WHERE id=? AND deleted_at IS NOT NULL', u.id);
   }
 }

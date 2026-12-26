@@ -1,4 +1,4 @@
-import type { Incident, Monitor, Overview } from '@opspilot/contracts';
+import type { Incident, Monitor, Overview, PipelineRun } from '@opspilot/contracts';
 import { buttonClass } from '@opspilot/ui';
 import { Bell, BellOff, Send, Volume2, VolumeX, X } from 'lucide-react';
 import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -74,6 +74,8 @@ export default function Buddy() {
   const services = () => queryClient.fetchQuery({ queryKey: keyOf('GET /monitors', { query: {} }), queryFn: async () => (await call('GET /monitors', { query: {} })).data as Monitor[], staleTime: 15_000 });
   const incidents = () => queryClient.fetchQuery({ queryKey: keyOf('GET /incidents', { query: {} }), queryFn: async () => (await call('GET /incidents', { query: {} })).data as Incident[], staleTime: 15_000 });
 
+  const failedRuns = () => queryClient.fetchQuery({ queryKey: keyOf('GET /pipeline-runs', { query: { state: 'failed' } }), queryFn: async () => (await call('GET /pipeline-runs', { query: { state: 'failed' } })).data as PipelineRun[], staleTime: 15_000 });
+
   /** Takes the person to a topic. Returns false when it could not be shown. */
   async function act(t: Topic, opts: { id?: string; text?: string; chips?: Chip[] } = {}): Promise<boolean> {
     const mine = ++job.current, stale = () => mine !== job.current; clearRing(); hush(); setNote(null);
@@ -82,11 +84,11 @@ export default function Buddy() {
     cue('think'); setBusy(true); let to = t.route;
     try {
       if (t.needs) {
-        const here = new RegExp(`^/app/${t.needs}s/(?!new)([^/]+)`).exec(path.current)?.[1]; let id = opts.id ?? here;
+        const here = new RegExp(`^/app/${t.needs === 'run' ? 'pipeline' : t.needs}s/(?!new)([^/]+)`).exec(path.current)?.[1]; let id = opts.id ?? here;
         if (!id) {
-          const list = t.needs === 'monitor' ? (await services()).map((m) => ({ id: m.id, name: m.name })) : (await incidents()).filter((i) => (t.id === 'acknowledge' ? i.lifecycle === 'open' : t.id === 'save-fix' ? !active(i) : true)).map((i) => ({ id: i.id, name: `${i.service}: ${i.lifecycle}` })); if (stale()) return false;
-          if (!list.length) { cue('nod'); if (t.needs === 'monitor') say('That lives on a monitor’s page, and you don’t have one yet. Shall we add your first?', [chip(topic('add-monitor')!)]); else say(t.id === 'acknowledge' ? 'No incident is waiting to be acknowledged.' : t.id === 'save-fix' ? 'You can save a fix after an incident is resolved. There isn’t a resolved one yet.' : 'That lives on an incident’s page, and there are no incidents yet.'); return false; }
-          if (list.length > 1) { cue('nod'); say(t.needs === 'monitor' ? 'Which service do you mean?' : 'Which incident do you mean?', list.slice(0, 4).map((x) => ({ label: x.name, run: () => void act(t, { ...opts, id: x.id }) }))); return false; }
+          const list = t.needs === 'run' ? (await failedRuns()).map((x) => ({ id: x.id, name: `${x.name}${x.branch ? ` on ${x.branch}` : ''}, run ${x.externalId}` })) : t.needs === 'monitor' ? (await services()).map((m) => ({ id: m.id, name: m.name })) : (await incidents()).filter((i) => (t.id === 'acknowledge' ? i.lifecycle === 'open' : t.id === 'save-fix' ? !active(i) : true)).map((i) => ({ id: i.id, name: `${i.service}: ${i.lifecycle}` })); if (stale()) return false;
+          if (!list.length) { cue('nod'); if (t.needs === 'run') say('That lives on a failed run’s page, and no failed run is recorded.', [chip(topic('pipelines')!)]); else if (t.needs === 'monitor') say('That lives on a monitor’s page, and you don’t have one yet. Shall we add your first?', [chip(topic('add-monitor')!)]); else say(t.id === 'acknowledge' ? 'No incident is waiting to be acknowledged.' : t.id === 'save-fix' ? 'You can save a fix after an incident is resolved. There isn’t a resolved one yet.' : 'That lives on an incident’s page, and there are no incidents yet.'); return false; }
+          if (list.length > 1) { cue('nod'); say(t.needs === 'run' ? 'Which failed run do you mean?' : t.needs === 'monitor' ? 'Which service do you mean?' : 'Which incident do you mean?', list.slice(0, 4).map((x) => ({ label: x.name, run: () => void act(t, { ...opts, id: x.id }) }))); return false; }
           id = list[0]!.id;
         }
         to = to.replace(':id', id);
@@ -105,7 +107,7 @@ export default function Buddy() {
     const ids = getToken() ? TOUR.in : TOUR.out, t = topic(ids[i] ?? ''); if (!t) { cue('cheer'); say('That’s the tour! Ask me any time you can’t find something.', [{ label: 'Find a feature', run: find }]); return; }
     const last = i === ids.length - 1; void act(t, { text: `Stop ${i + 1} of ${ids.length}: ${t.title}. ${t.how}`, chips: [{ label: last ? 'Finish' : 'Next stop', run: () => tour(i + 1) }, ...(last ? [] : [{ label: 'End tour', run: () => { clearRing(); say('No problem. I’m here if you need me.'); } }])] });
   }
-  function find() { say('Tell me what you’re after, like “dark mode” or “where do I add a runbook?”. These are popular:', (getToken() ? ['add-monitor', 'channels', 'status-page', 'theme'] : ['logs', 'demo', 'sign-in', 'theme']).map((x) => chip(topic(x)!))); }
+  function find() { say('Tell me what you’re after, like “dark mode” or “where do I add a runbook?”. These are popular:', (getToken() ? ['pipelines', 'connector', 'copilot', 'theme'] : ['logs', 'demo', 'sign-in', 'theme']).map((x) => chip(topic(x)!))); }
   function page() { const p = pageFor(path.current); say(`${p.name}: ${p.text} Tip: ${p.tip}`, p.topics.map((x) => chip(topic(x)!))); }
   async function health(stale: () => boolean) {
     if (!getToken()) return say('I can only see your services once you’re signed in.', [chip(topic('sign-in')!)]);

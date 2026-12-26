@@ -5,6 +5,7 @@ packages:
   - "apps/*"
   - "packages/*"
   - "tests"
+  - "connector"
 onlyBuiltDependencies:
   - esbuild
   - workerd

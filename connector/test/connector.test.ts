@@ -1,0 +1,29 @@
+import { devops } from '@opspilot/contracts';
+import { describe, expect, it } from 'vitest';
+import { checkConfig, round, type State } from '../src/loop';
+import { deframe, jobPath, type Config } from '../src/sources';
+const TOKEN = `opc_${'a'.repeat(43)}`, SECRET = 'ghp_' + 'Q7'.repeat(18);
+const cfg = (o: Partial<Config> = {}): Config => ({ server: 'https://api.test/v1/hooks/connector', token: TOKEN, jenkins: { url: 'http://jenkins:8080/', user: 'u', apiToken: 'jenkins-token', jobs: ['team/shop'], allowRebuild: ['team/shop'] }, docker: { logs: true }, prometheus: { url: 'http://prom:9090', queries: [{ key: 'errors', label: 'Errors', query: 'sum(e)', warnAbove: 1 }] }, ...o });
+function world() {
+  const calls: { url: string; method: string; auth: string | null }[] = [], sent: any[] = [], w = { calls, sent, commands: [] as any[], last: 7, status: 200, jenkinsDown: false };
+  const f = (async (u: string, i: RequestInit = {}) => {
+    const url = String(u), h = new Headers(i.headers); calls.push({ url, method: i.method ?? 'GET', auth: h.get('authorization') });
+    if (url.startsWith('https://api.test')) { sent.push(JSON.parse(String(i.body))); return new Response(JSON.stringify(w.status === 200 ? { commands: w.commands.splice(0), nextInSeconds: 120 } : { error: { message: 'no' } }), { status: w.status }); }
+    if (url.startsWith('http://jenkins')) { if (w.jenkinsDown) throw new TypeError('fetch failed', { cause: new Error('connect ECONNREFUSED') }); if (url.includes('lastBuild')) return Response.json({ lastBuild: { number: w.last } }); if (url.endsWith('/build')) return new Response(null, { status: 201 }); if (url.includes('wfapi')) return Response.json({ stages: [{ name: 'Test', status: 'FAILED', durationMillis: 5 }] }); if (url.includes('consoleText')) return new Response(`start\nTOKEN ${SECRET}\nError: nope\nFinished: FAILURE`); return Response.json({ builds: [{ number: 7, result: 'FAILURE', building: false, timestamp: 1000, duration: 50, url: 'http://jenkins/7', actions: [{ lastBuiltRevision: { SHA1: 'a'.repeat(40), branch: [{ name: 'origin/main' }] } }] }, { number: 6, result: 'SUCCESS', building: false, timestamp: 900, duration: 50, url: 'x', actions: [] }] }); }
+    return Response.json({ status: 'success', data: { resultType: 'vector', result: [{ value: [1, '2.5'] }] } });
+  }) as unknown as typeof fetch;
+  const dock = async (p: string) => Buffer.from(p.startsWith('/containers/json') ? JSON.stringify([{ Id: 'c1', Names: ['/api'] }]) : p.includes('/logs') ? `Error: Missing required environment variable DB_URL ${SECRET}` : JSON.stringify({ Name: '/api', RestartCount: 3, Config: { Image: 'api:1', Env: ['PASSWORD=never-sent'] }, State: { Status: 'exited', ExitCode: 1, OOMKilled: false, StartedAt: '2026-01-01T00:00:00Z' } }));
+  return Object.assign(w, { f, dock, st: { sent: new Map(), results: [] } as State });
+}
+describe('local connector', () => {
+  it('sends one valid, redacted batch and each build once', async () => {
+    const w = world(); await round(cfg(), w.st, w.f, w.dock); expect(devops.push.safeParse(w.sent[0]).error).toBeUndefined(); const b = w.sent[0]; expect(b.builds.map((x: any) => [x.number, x.result])).toEqual([[6, 'SUCCESS'], [7, 'FAILURE']]); expect(b.builds[1].stages[0]).toEqual({ name: 'Test', status: 'FAILED', durationMs: 5 }); expect(b.metrics[0].value).toBe(2.5); expect(b.containers[0]).toMatchObject({ name: 'api', exitCode: 1, restarts: 3 });
+    expect(JSON.stringify(b)).not.toMatch(/ghp_|never-sent|jenkins-token/); await round(cfg(), w.st, w.f, w.dock); expect(w.sent[1].builds).toEqual([]); expect(w.calls.filter((c) => c.url.startsWith('https://api')).every((c) => c.auth === `Bearer ${TOKEN}`)).toBe(true); expect(w.calls.some((c) => !c.url.startsWith('https://api') && c.auth?.includes(TOKEN))).toBe(false);
+  });
+  it('reports a source that is down and resends after a failed push', async () => { const w = world(); w.jenkinsDown = true; await round(cfg(), w.st, w.f, w.dock); expect(w.sent[0].sources[0]).toEqual({ kind: 'jenkins', state: 'error', detail: 'connect ECONNREFUSED' }); expect(w.sent[0].containers).toHaveLength(1); w.jenkinsDown = false; w.status = 503; await expect(round(cfg(), w.st, w.f, w.dock)).rejects.toThrow('HTTP 503'); w.status = 200; await round(cfg(), w.st, w.f, w.dock); expect(w.sent.at(-1).builds).toHaveLength(2); });
+  it('rebuilds only an allowed job whose failed build is still the newest', async () => {
+    const id = 'command-1234', posts = (w: ReturnType<typeof world>) => w.calls.filter((c) => c.url.includes('jenkins') && c.method === 'POST').length; let w = world(); w.commands.push({ id, kind: 'jenkins.rebuild', job: 'team/shop', number: 7 }); await round(cfg(), w.st, w.f, w.dock); expect(posts(w)).toBe(1); await round(cfg(), w.st, w.f, w.dock); expect(w.sent[1].results).toEqual([{ commandId: id, ok: true, detail: 'Jenkins queued a new build.' }]); await round(cfg(), w.st, w.f, w.dock); expect(w.sent[2].results).toEqual([]);
+    w = world(); w.last = 8; w.commands.push({ id, kind: 'jenkins.rebuild', job: 'team/shop', number: 7 }); await round(cfg(), w.st, w.f, w.dock); expect(posts(w)).toBe(0); expect(w.st.results[0]!.ok).toBe(false); w = world(); w.commands.push({ id, kind: 'jenkins.rebuild', job: 'team/shop', number: 7 }); await round(cfg({ jenkins: { ...cfg().jenkins!, allowRebuild: [] } }), w.st, w.f, w.dock); expect(posts(w)).toBe(0);
+  });
+  it('checks its settings, job folders and Docker log frames', () => { expect(() => checkConfig({ ...cfg(), server: 'http://evil.test/x' })).toThrow('https'); expect(() => checkConfig({ ...cfg(), token: 'x' })).toThrow('opc_'); expect(checkConfig(cfg())).toBeTruthy(); expect(jobPath('team/my app')).toBe('/job/team/job/my%20app'); const h = Buffer.alloc(8); h[0] = 2; h.writeUInt32BE(3, 4); expect(deframe(Buffer.concat([h, Buffer.from('abc')]))).toBe('abc'); });
+});

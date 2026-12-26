@@ -5,6 +5,8 @@ export interface Env {
   GITHUB_CLIENT_ID?: string; GITHUB_CLIENT_SECRET?: string;
   GITHUB_APP_ID?: string; GITHUB_APP_SLUG?: string; GITHUB_APP_CLIENT_ID?: string; GITHUB_APP_CLIENT_SECRET?: string; GITHUB_APP_PRIVATE_KEY?: string; GITHUB_WEBHOOK_SECRET?: string;
   GITHUB_RETRY_APP_ID?: string; GITHUB_RETRY_APP_SLUG?: string; GITHUB_RETRY_APP_CLIENT_ID?: string; GITHUB_RETRY_APP_CLIENT_SECRET?: string; GITHUB_RETRY_APP_PRIVATE_KEY?: string;
+  /** Optional third app, used only to open draft pull requests. */
+  FIXES_ENABLED?: string; GITHUB_FIX_APP_ID?: string; GITHUB_FIX_APP_SLUG?: string; GITHUB_FIX_APP_CLIENT_ID?: string; GITHUB_FIX_APP_CLIENT_SECRET?: string; GITHUB_FIX_APP_PRIVATE_KEY?: string; CONNECTOR_CAP?: string;
   TELEGRAM_BOT_TOKEN?: string; TELEGRAM_BOT_USERNAME?: string; TELEGRAM_WEBHOOK_SECRET?: string; DATA_ENCRYPTION_KEY?: string;
   LOCAL_AUTH?: string; FIXTURE_TRANSPORT?: string;
 }

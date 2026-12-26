@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import * as v from './devops';
 import * as s from './schemas';
 export type Auth = 'owner' | 'public' | 'webhook' | 'redirect';
 export interface RouteDef { auth: Auth; summary: string; status: number; body?: z.ZodType; query?: z.ZodType; response: z.ZodType | null; idempotent?: boolean; fresh?: boolean }
@@ -80,6 +81,35 @@ export const routes = {
   'GET /maintenance': own({ summary: 'List maintenance windows', status: 200, query: q(s.page), response: list(s.maintenance) }),
   'POST /maintenance': own({ summary: 'Schedule maintenance', status: 201, body: s.body.maintenance, response: s.maintenance, idempotent: true }),
   'DELETE /maintenance/:id': del('Cancel maintenance'),
+  'GET /command': own({ summary: 'Active failures, pipeline and deployment health, recommended fixes', status: 200, response: v.command }),
+  'GET /pipelines': own({ summary: 'Pipelines from every provider, grouped by branch', status: 200, response: list(v.pipelineSummary) }),
+  'GET /pipeline-runs': own({ summary: 'Pipeline runs', status: 200, query: q({ ...s.page, provider: v.provider.optional(), state: z.enum(['failed', 'passed', 'running']).optional(), source: z.string().max(200).optional() }), response: list(v.run) }),
+  'GET /pipeline-runs/:id': own({ summary: 'One run with stages, analysis, related events, fixes and recovery', status: 200, response: v.runDetail }),
+  'POST /pipeline-runs/:id/analyse': own({ summary: 'Fetch the failure log and analyse it', status: 200, body: s.body.empty, response: v.runDetail, idempotent: true }),
+  'POST /pipeline-runs/:id/fixes': own({ summary: 'Look for an evidence-backed code change', status: 200, body: s.body.empty, response: z.strictObject({ fix: v.fix.nullable(), reason: z.string().nullable() }), idempotent: true }),
+  'POST /pipeline-runs/:id/reruns': own({ summary: 'Propose a rerun (recent sign-in required)', status: 201, body: s.body.empty, response: z.strictObject({ action: v.pipelineAction, approvalToken: z.string() }), idempotent: true, fresh: true }),
+  'POST /pipeline-actions/:id/approve': own({ summary: 'Approve a rerun once (recent sign-in required)', status: 202, body: v.body.approve, response: v.pipelineAction, idempotent: true, fresh: true }),
+  'POST /pipeline-actions/:id/decline': own({ summary: 'Decline a rerun', status: 200, body: v.body.version, response: v.pipelineAction }),
+  'GET /fixes': own({ summary: 'Recommended code changes', status: 200, response: list(v.fix) }),
+  'POST /fixes/:id/prepare': own({ summary: 'Get a one-time approval for a draft pull request (recent sign-in required)', status: 200, body: v.body.version, response: z.strictObject({ fix: v.fix, approvalToken: z.string(), expiresAt: s.iso }), fresh: true }),
+  'POST /fixes/:id/approve': own({ summary: 'Open the draft pull request (recent sign-in required)', status: 202, body: v.body.approve, response: v.fix, idempotent: true, fresh: true }),
+  'POST /fixes/:id/dismiss': own({ summary: 'Dismiss a recommendation', status: 200, body: v.body.version, response: v.fix }),
+  'GET /connectors': own({ summary: 'Local connectors and Grafana webhooks', status: 200, response: list(v.connector) }),
+  'POST /connectors': own({ summary: 'Create a connector and show its token once', status: 201, body: v.body.connectorCreate, response: v.connectorCreated, idempotent: true }),
+  'DELETE /connectors/:id': del('Revoke a connector and delete what it reported'),
+  'GET /links': own({ summary: 'Links from jobs, containers, metrics and alerts to services', status: 200, response: list(v.link) }),
+  'PUT /links': own({ summary: 'Link or unlink one item', status: 200, body: v.body.link, response: v.link }),
+  'GET /containers': own({ summary: 'Container state from the connector', status: 200, response: list(v.container) }),
+  'GET /metrics': own({ summary: 'Prometheus values from the connector', status: 200, response: list(v.metric) }),
+  'GET /alerts': own({ summary: 'Grafana alerts', status: 200, response: list(v.alert) }),
+  'GET /incidents/:id/related': own({ summary: 'Events linked to an incident', status: 200, response: list(v.related) }),
+  'GET /deployments/:id/compare': own({ summary: 'Compare a release with the one before it', status: 200, response: v.comparison }),
+  'GET /history': own({ summary: 'Search past failures', status: 200, query: q({ query: z.string().trim().min(1).max(200) }), response: list(v.memory) }),
+  'GET /copilot': own({ summary: 'Recent Copilot conversations', status: 200, response: list(v.conversation) }),
+  'POST /copilot': own({ summary: 'Ask Copilot about this workspace', status: 200, body: v.body.copilot, response: v.conversation }),
+  'DELETE /copilot/:id': del('Delete a conversation'),
+  'POST /hooks/connector': { auth: 'webhook', summary: 'Local connector batch', status: 200, response: v.pushReply },
+  'POST /hooks/grafana': { auth: 'webhook', summary: 'Grafana alert webhook', status: 202, response: null },
   'GET /public/status/:slug': { auth: 'public', summary: 'Published status projection', status: 200, response: s.publicStatus },
 } as const satisfies Record<string, RouteDef>;
 

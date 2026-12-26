@@ -12,14 +12,15 @@ export default {
     const env = await fixtureEnv(raw), u = new URL(req.url), w = (worker ??= createWorker(world.deps(env.API_ORIGIN), { production: false, checkResponses: true }));
     if (!u.pathname.startsWith('/dev/')) return w.fetch(req, env, x);
     if (u.pathname === '/dev/github/login/oauth/authorize') { const s = u.searchParams.get('state') ?? ''; return /^[\w-]+$/.test(s) ? new Response(page(`${env.API_ORIGIN}/v1/auth/github/callback`, s), { headers: { 'content-type': 'text/html' } }) : new Response('Bad state', { status: 400 }); }
-    const inst = /^\/dev\/github\/apps\/fixture-(read|retry)\/installations\/new$/.exec(u.pathname);
-    if (inst) return Response.redirect(`${env.API_ORIGIN}/v1/integrations/github/callback?installation_id=${inst[1] === 'read' ? 77 : 78}&code=local-code&state=${u.searchParams.get('state')}`, 302);
+    const inst = /^\/dev\/github\/apps\/fixture-(read|retry|fix)\/installations\/new$/.exec(u.pathname);
+    if (inst) return Response.redirect(`${env.API_ORIGIN}/v1/integrations/github/callback?installation_id=${{ read: 77, retry: 78, fix: 79 }[inst[1] as 'read']}&code=local-code&state=${u.searchParams.get('state')}`, 302);
     if (req.method !== 'POST') return Response.json({ now: new Date(world.now()).toISOString(), messages: world.messages, rerunCalls: world.github.rerunCalls });
     const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
     if (u.pathname === '/dev/target') { const { host, ...t } = b as { host: string }; Object.assign(world.target(host), t); return Response.json(world.target(host)); }
     if (u.pathname === '/dev/advance') { for (let i = 0; i < Math.min(600, Number(b.minutes) || 1); i++) { world.offset += 60_000 - (world.now() % 60_000); await w.scheduled(world.now(), env); } resetMemoryLimits(); return Response.json({ now: new Date(world.now()).toISOString() }); }
     if (u.pathname === '/dev/hook') return w.fetch(await signedHook(env.API_ORIGIN, String(b.event), b.payload), env, x);
     if (u.pathname === '/dev/github/state') { Object.assign(world.github, b); return Response.json(world.github); }
+    if (u.pathname === '/dev/code/state') { Object.assign(world.code, b); return Response.json(world.code); }
     return new Response('Unknown fixture route', { status: 404 });
   },
   async scheduled(e: ScheduledController, raw: Env) { if (raw.ENVIRONMENT === 'local') await (worker ??= createWorker(world.deps(raw.API_ORIGIN), { production: false })).scheduled(Math.max(e.scheduledTime, world.now()), await fixtureEnv(raw)); },

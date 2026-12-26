@@ -1,0 +1,11 @@
+import { Notice, Skeleton, StatusShape } from '@opspilot/ui';
+import { useGet } from '../lib/api';
+import { ms, Time } from '../lib/format';
+import { Failure, Overlay } from './common';
+import { Related, VERDICT } from './devops';
+export function Compare({ id, onClose }: { id: string | null; onClose: () => void }) {
+  const q = useGet('GET /deployments/:id/compare', { params: { id: id ?? '' } }, { enabled: !!id }), d = q.data;
+  return <Overlay side open={!!id} onOpenChange={(o) => { if (!o) onClose(); }} title="Compare this release">{q.error ? <Failure error={q.error} /> : !d ? <Skeleton height={300} /> : <div className="grid gap-6"><div><p className="flex items-center gap-2 text-xl font-semibold"><StatusShape status={VERDICT[d.verdict][0]} size={20} />{VERDICT[d.verdict][1]}</p>{d.reasons.map((r) => <p key={r} className="mt-1">{r}</p>)}<p className="mt-1 text-sm text-ink-2">From uptime checks up to an hour on each side, or until the next release. Closeness in time is not proof.</p></div>
+    <table className="data-table"><thead><tr><th>Checks</th><th>Before</th><th>After</th></tr></thead><tbody><tr><th scope="row">Recorded</th><td>{d.before.checks}</td><td>{d.after.checks}</td></tr><tr><th scope="row">Failed</th><td>{d.before.failed}</td><td>{d.after.failed}</td></tr><tr><th scope="row">Median latency</th><td>{ms(d.before.medianMs)}</td><td>{ms(d.after.medianMs)}</td></tr></tbody></table>
+    <section><h3 className="font-semibold">What changed</h3>{d.changes ? <><p className="mb-2 text-sm">{d.changes.commits} {d.changes.commits === 1 ? 'commit' : 'commits'} since <code>{d.previous!.sha.slice(0, 7)}</code>, deployed <Time iso={d.previous!.at} relative />. <a href={d.changes.url} target="_blank" rel="noreferrer noopener">Open in GitHub</a></p><ul className="grid gap-1 text-sm">{d.changes.files.map((f) => <li key={f.path}><code>{f.path}</code> <span className="text-ink-2">{f.additions} added, {f.deletions} removed</span>{f.mentioned && <strong className="block">Also named in a recent failure log</strong>}</li>)}</ul></> : <Notice>{d.changesNote}</Notice>}</section><section><h3 className="mb-2 font-semibold">Related events</h3><Related items={d.related} empty="Nothing else shares this release’s commit, service or repository." /></section></div>}</Overlay>;
+}

@@ -1,13 +1,13 @@
 import type { RetryAllow, RunFacts } from '@opspilot/domain';
 import type { Ctx } from './env';
 import { b64u, HttpError, unb64 } from './util';
-export type AppKind = 'github' | 'github_retry';
-export const PERMISSIONS: Record<AppKind, Record<string, string>> = { github: { metadata: 'read', contents: 'read', deployments: 'read', actions: 'read' }, github_retry: { metadata: 'read', contents: 'read', actions: 'write' } };
+export type AppKind = 'github' | 'github_retry' | 'github_fix';
+export const PERMISSIONS: Record<AppKind, Record<string, string>> = { github: { metadata: 'read', contents: 'read', deployments: 'read', actions: 'read' }, github_retry: { metadata: 'read', contents: 'read', actions: 'write' }, github_fix: { metadata: 'read', contents: 'write', pull_requests: 'write' } };
 export function appConfig(c: Pick<Ctx, 'env'>, kind: AppKind) {
-  const e = c.env, r = kind === 'github' ? { id: e.GITHUB_APP_ID, slug: e.GITHUB_APP_SLUG, clientId: e.GITHUB_APP_CLIENT_ID, clientSecret: e.GITHUB_APP_CLIENT_SECRET, key: e.GITHUB_APP_PRIVATE_KEY } : { id: e.GITHUB_RETRY_APP_ID, slug: e.GITHUB_RETRY_APP_SLUG, clientId: e.GITHUB_RETRY_APP_CLIENT_ID, clientSecret: e.GITHUB_RETRY_APP_CLIENT_SECRET, key: e.GITHUB_RETRY_APP_PRIVATE_KEY };
+  const e = c.env, r = kind === 'github' ? { id: e.GITHUB_APP_ID, slug: e.GITHUB_APP_SLUG, clientId: e.GITHUB_APP_CLIENT_ID, clientSecret: e.GITHUB_APP_CLIENT_SECRET, key: e.GITHUB_APP_PRIVATE_KEY } : kind === 'github_fix' ? { id: e.GITHUB_FIX_APP_ID, slug: e.GITHUB_FIX_APP_SLUG, clientId: e.GITHUB_FIX_APP_CLIENT_ID, clientSecret: e.GITHUB_FIX_APP_CLIENT_SECRET, key: e.GITHUB_FIX_APP_PRIVATE_KEY } : { id: e.GITHUB_RETRY_APP_ID, slug: e.GITHUB_RETRY_APP_SLUG, clientId: e.GITHUB_RETRY_APP_CLIENT_ID, clientSecret: e.GITHUB_RETRY_APP_CLIENT_SECRET, key: e.GITHUB_RETRY_APP_PRIVATE_KEY };
   return Object.values(r).every(Boolean) ? (r as Record<keyof typeof r, string>) : null;
 }
-export function requireApp(c: Ctx, kind: AppKind) { const a = appConfig(c, kind); if (!a) throw new HttpError(503, 'not_configured', kind === 'github' ? 'The operator has not configured the GitHub App.' : 'The operator has not configured the separate retry app.'); return a; }
+export function requireApp(c: Ctx, kind: AppKind) { const a = appConfig(c, kind); if (!a) throw new HttpError(503, 'not_configured', kind === 'github' ? 'The operator has not configured the GitHub App.' : kind === 'github_fix' ? 'The operator has not configured the separate app for pull requests.' : 'The operator has not configured the separate retry app.'); return a; }
 const HEAD = { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'OpsPilot/3.0' };
 export class ProviderError extends Error { constructor(readonly status: number, readonly ambiguous: boolean) { super(`GitHub returned ${status || 'no response'}`); } }
 export async function gh<T>(c: Ctx, path: string, token: string, init: { method?: string; body?: unknown } = {}): Promise<{ status: number; data: T }> {

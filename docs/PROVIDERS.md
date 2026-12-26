@@ -12,7 +12,9 @@ Check each provider's current free terms before you start. If one asks for payme
 
 Set `DATA_ENCRYPTION_KEY` to 32 random bytes in base64. The command is in `apps/api/.dev.vars.example`. Creating a monitor fails without it, because replayed responses are stored encrypted.
 
-## GitHub App for evidence (optional)
+## GitHub App for evidence (needed for GitHub Actions)
+
+This app brings in workflow runs, failure logs, deployments and the source lines that confirm where an error is.
 
 1. Create a GitHub App with read access to Metadata, Contents, Deployments and Actions.
 2. Subscribe to Push, Workflow run and Deployment status.
@@ -30,6 +32,40 @@ Set `DATA_ENCRYPTION_KEY` to 32 random bytes in base64. The command is in `apps/
 
 A retry is refused as soon as the default branch moves past the reviewed commit. Review the new commit and update the allowlist.
 
+## GitHub App for pull requests (optional)
+
+1. Create a third app with read access to Metadata, and write access to Contents and Pull requests. Use the same callback, and turn on **Request user authorization (OAuth) during installation**. It needs no webhook.
+2. Set `GITHUB_FIX_APP_ID`, `GITHUB_FIX_APP_SLUG`, `GITHUB_FIX_APP_CLIENT_ID`, `GITHUB_FIX_APP_CLIENT_SECRET` and `GITHUB_FIX_APP_PRIVATE_KEY`.
+3. Set `FIXES_ENABLED` to `true`.
+4. Protect your default branch. OpsPilot only creates a branch named `opspilot/fix-…` and a draft pull request, but the permission itself is wider than that.
+
+Private repositories on GitHub's free plan do not support draft pull requests. GitHub refuses the request, and OpsPilot says so.
+
+## Jenkins, Docker and Prometheus (optional)
+
+These are read by the local connector. The operator sets only `CONNECTOR_CAP`, the number of connectors allowed for everyone. The default is 3.
+
+Each owner does this:
+
+1. Open Integrations and choose **Create connector**. Copy the token. It is shown once.
+2. Save the settings shown there as `opspilot-connector.json` in the project folder. Git ignores that file.
+3. Run `pnpm connector` on a machine that can reach the tools, and leave it running. `node connector/dist/opspilot-connector.mjs settings.json` works without pnpm after a build. Add `--once` for a single round.
+
+| Section | What to provide | Permission needed |
+| --- | --- | --- |
+| `jenkins` | `url`, `user`, `apiToken` (from your Jenkins user page, under Security), `jobs`, and `allowRebuild` for jobs that may be rebuilt | Overall/Read and Job/Read. Job/Build only for `allowRebuild`. Stage names need the Pipeline Stage View plugin |
+| `docker` | Usually nothing. `host` for a TCP endpoint, `include` to limit containers, `logs: true` to send the last lines of a failed container | Access to the Docker socket. That access is powerful, so run the connector as a trusted user |
+| `prometheus` | `url`, and up to six `queries` with `key`, `label`, `query`, and optional `unit` and `warnAbove`. Each query must return one number | Read access. `bearerToken`, or `user` and `password`, if your server needs them |
+
+A job rebuild uses the job's default parameters. A job that requires parameters refuses it.
+
+## Grafana alerts (optional)
+
+1. Open Integrations and choose **Create webhook**. Copy the token.
+2. In Grafana, add a contact point of type Webhook with the URL `API/v1/hooks/grafana`.
+3. In its optional settings, set the authorization scheme to `Bearer` and the credentials to the token.
+4. Choose **Test**, then use the contact point in a notification policy. A `severity` label of `critical`, `warning` or `info` sets the colour.
+
 ## Telegram (optional)
 
 1. Create a bot with BotFather and set `TELEGRAM_BOT_TOKEN`.
@@ -45,3 +81,23 @@ There is nothing to set up. Each owner pastes a webhook address from their own c
 1. Add `"ai": { "binding": "AI" }` to the environment in `wrangler.jsonc`.
 2. Set `AI_ENABLED` to `true` and `AI_MODEL` to a current text model.
 3. Set `AI_NEURONS_PER_M_INPUT` and `AI_NEURONS_PER_M_OUTPUT` from that model's price list. AI stays off without them, because its cost could not be bounded.
+
+Each person must also turn AI on in Settings. The consent text lists what is sent. If you change what is sent, raise `AI_CONSENT` in `packages/contracts/src/index.ts`, and everyone is asked again.
+
+## Check it with real accounts
+
+Nothing here has been tested against live providers yet. Work through this list on staging, in order.
+
+| Step | What proves it works |
+| --- | --- |
+| Sign in with GitHub | You reach the dashboard |
+| Connect the evidence app and choose a repository | Integrations shows the repository |
+| Push a commit that breaks a build | Pipelines shows the failed run. Its log and line appear within about two minutes |
+| Choose **Look for a fix** on a TypeScript “Did you mean” error | The diff matches your file |
+| Approve a draft pull request | One draft appears in GitHub, on a new branch |
+| Approve a rerun of the reviewed workflow | GitHub shows one new attempt |
+| Run the connector with each section | Integrations shows each source as connected |
+| Fail a Jenkins job, then approve a rebuild | Jenkins starts one new build |
+| Send a test alert from Grafana | Infrastructure shows it |
+| Turn AI on and ask Copilot a question | The answer is marked AI-assisted and lists its sources |
+| Watch CPU time in the Cloudflare dashboard while a log is analysed | It stays under the 10 ms limit of the free plan |

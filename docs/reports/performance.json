@@ -7,15 +7,15 @@
     "note": "Local preview server without compression, headless Chromium, no real network"
   },
   "landing": {
-    "medianLcpMs": 1380,
+    "medianLcpMs": 1280,
     "medianCls": 0,
-    "medianContentReadyMs": 1445,
+    "medianContentReadyMs": 1337,
     "lcp": [
-      1380,
-      1320,
-      1392,
-      1288,
-      1428
+      1280,
+      1252,
+      1296,
+      1244,
+      1312
     ],
     "cls": [
       0,
@@ -25,37 +25,37 @@
       0
     ],
     "contentReady": [
-      1526,
-      1383,
-      1445,
-      1375,
-      1892
+      1337,
+      1328,
+      1377,
+      1299,
+      1600
     ]
   },
   "dashboard": {
-    "medianLcpMs": 1488,
-    "medianCls": 0,
-    "medianContentReadyMs": 1883,
+    "medianLcpMs": 1348,
+    "medianCls": 0.061,
+    "medianContentReadyMs": 1760,
     "lcp": [
-      1592,
-      1488,
-      1628,
-      1416,
-      1432
+      1348,
+      1340,
+      1396,
+      1332,
+      1348
     ],
     "cls": [
-      0,
-      0,
-      0,
-      0,
-      0
+      0.061,
+      0.061,
+      0.061,
+      0.061,
+      0.061
     ],
     "contentReady": [
-      1883,
-      1887,
-      2045,
-      1853,
-      1842
+      1700,
+      1717,
+      1840,
+      1760,
+      1770
     ]
   }
 }

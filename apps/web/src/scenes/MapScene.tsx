@@ -2,8 +2,8 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { statusColor, type UiStatus } from '@opspilot/ui';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
-import { nodeAt } from './project';
-export interface SceneNode { id: string; status: UiStatus; dependencies: string[] }
+import { positions } from './project';
+export interface SceneNode { id: string; status: UiStatus; dependencies: string[]; parent?: string | undefined }
 const css = (v: string) => { const n = /var\((--[\w-]+)\)/.exec(v)?.[1] ?? v; return new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888'); };
 function Node({ status }: { status: UiStatus }) {
   const color = useMemo(() => css(statusColor(status)), [status]);
@@ -29,12 +29,12 @@ function Driver({ api, scale, onLost, onReady, group }: { api: RefObject<((turn:
   return null;
 }
 export default function MapScene({ nodes, scale, api, onLost, onReady }: { nodes: SceneNode[]; scale: number; api: RefObject<((turn: number) => void) | null>; onLost: () => void; onReady: () => void }) {
-  const group = useRef<THREE.Group>(null), pos = useMemo(() => nodes.map((_, i) => new THREE.Vector3(...nodeAt(i, nodes.length))), [nodes]), hub = useMemo(() => new THREE.Vector3(), []);
+  const group = useRef<THREE.Group>(null), pos = useMemo(() => positions(nodes).map((p) => new THREE.Vector3(...p)), [nodes]), hub = useMemo(() => new THREE.Vector3(), []);
   return <Canvas orthographic frameloop="demand" dpr={[1, 1.5]} camera={{ position: [4, 3, 6], zoom: scale }} gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }} style={{ touchAction: 'pan-y' }} aria-hidden="true" onCreated={({ gl }) => gl.setClearColor(0, 0)}>
     <Driver api={api} scale={scale} onLost={onLost} onReady={onReady} group={group} /><ambientLight intensity={1.6} /><directionalLight position={[3, 6, 4]} intensity={1.8} />
     <group ref={group}>
       <mesh><cylinderGeometry args={[0.42, 0.42, 0.18, 32]} /><meshStandardMaterial color={css('--accent')} roughness={0.7} /></mesh>
-      {nodes.map((n, i) => <group key={n.id}><Link a={hub} b={pos[i]!} /><group position={pos[i]!}><Node status={n.status} /></group>{n.dependencies.map((d) => { const j = nodes.findIndex((x) => x.id === d); return j < 0 ? null : <Link key={d} a={pos[i]!} b={pos[j]!} directed />; })}</group>)}
+      {nodes.map((n, i) => <group key={n.id}><Link a={n.parent ? pos[Math.max(0, nodes.findIndex((x) => x.id === n.parent))]! : hub} b={pos[i]!} /><group position={pos[i]!} scale={n.parent ? 0.7 : 1}><Node status={n.status} /></group>{n.dependencies.map((d) => { const j = nodes.findIndex((x) => x.id === d); return j < 0 ? null : <Link key={d} a={pos[i]!} b={pos[j]!} directed />; })}</group>)}
     </group>
   </Canvas>;
 }

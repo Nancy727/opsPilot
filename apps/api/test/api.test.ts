@@ -1,4 +1,4 @@
-import { routes } from '@opspilot/contracts';
+import { AI_CONSENT, routes } from '@opspilot/contracts';
 import { DAY, HOUR, MINUTE } from '@opspilot/domain';
 import { describe, expect, it, vi } from 'vitest';
 import { signedHook } from '../dev/fixtures';
@@ -143,7 +143,7 @@ describe('A10 diagnosis', () => {
   const open = async (o = {}) => { const h = await harness(o), t = await h.login(), m = await h.monitor(t); await h.play(m, [500, 500]); return { h, t, m, id: (await h.call(t, 'GET', '/incidents')).data[0].id as string }; };
   it('needs opt-in, falls back on bad output and enforces quota', async () => {
     let calls = 0, reply: unknown = { response: '{"summary":"x"}' }, prompt = ''; const { h, t, id } = await open(AI(async (..._a: unknown[]) => { calls++; prompt = JSON.stringify(_a); return reply; }) as never), dg = async () => (await h.call(t, 'POST', `/incidents/${id}/diagnose`)).data;
-    expect((await dg()).engine).toBe('rules'); expect(calls).toBe(0); expect((await h.call(t, 'PATCH', '/me', { aiOptIn: true })).status).toBe(400); await h.call(t, 'PATCH', '/me', { aiOptIn: true, consentVersion: '1' });
+    expect((await dg()).engine).toBe('rules'); expect(calls).toBe(0); expect((await h.call(t, 'PATCH', '/me', { aiOptIn: true })).status).toBe(400); await h.call(t, 'PATCH', '/me', { aiOptIn: true, consentVersion: AI_CONSENT });
     expect(await dg()).toMatchObject({ engine: 'rules', fallbackReason: expect.stringContaining('did not pass') });
     const ev = (await h.call(t, 'GET', `/incidents/${id}`)).data.evidence[0].id; reply = { response: JSON.stringify({ summary: 'Checks failed.', facts: [{ text: 'made up 123', evidenceIds: [ev] }], hypotheses: [], nextChecks: [], verification: [], suggestedAction: null }) }; const ok = await dg(); expect(ok.engine).toBe('ai'); expect(ok.result.facts[0].text).not.toContain('123'); expect(prompt).not.toContain('Bearer');
     reply = { response: JSON.stringify({ summary: 'x', facts: [{ text: 'x', evidenceIds: ['nope'] }], hypotheses: [], nextChecks: [], verification: [], suggestedAction: null }) }; expect((await dg()).engine).toBe('rules'); const n = calls; expect(await dg()).toMatchObject({ engine: 'rules', fallbackReason: expect.stringContaining('allowance') }); expect(calls).toBe(n);

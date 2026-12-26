@@ -13,5 +13,5 @@ export function cue(m: Mood) {
 }
 export const useMood = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, getMood);
 /** Finished pieces of work earn a bounce. Everything else that succeeds gets a nod. */
-const WINS = new Set(['POST /monitors/:id/verify', 'POST /incidents/:id/save-fix', 'POST /status-page/publish', 'POST /documents', 'POST /maintenance', 'POST /boards']);
+const WINS = new Set(['POST /monitors/:id/verify', 'POST /incidents/:id/save-fix', 'POST /status-page/publish', 'POST /documents', 'POST /maintenance', 'POST /boards', 'POST /fixes/:id/approve', 'POST /connectors']);
 export const moodFor = (key: string | undefined, ok: boolean): Mood | null => (!key || key.startsWith('DELETE') || key === 'POST /logout' ? null : ok ? (WINS.has(key) ? 'cheer' : 'nod') : 'worry');

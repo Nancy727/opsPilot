@@ -5,6 +5,13 @@ export type V3 = readonly [number, number, number];
 export const project = (p: V3, s: number) => ({ x: (p[0] * right[0] + p[2] * right[2]) * s, y: -(p[0] * up[0] + p[1] * up[1] + p[2] * up[2]) * s });
 export const RADIUS = 2.4;
 export const nodeAt = (i: number, n: number, turn = 0): V3 => { const a = (i / Math.max(n, 1)) * Math.PI * 2 + turn; return [RADIUS * Math.cos(a), 0, RADIUS * Math.sin(a)]; };
+export interface MapPlace { id: string; parent?: string | undefined }
+/** Services sit on the ring. Containers and pipelines sit outside it, next to the service they belong to. */
+export function positions(nodes: readonly MapPlace[], turn = 0): V3[] {
+  const main = nodes.filter((n) => !n.parent); return nodes.map((n) => {
+    if (!n.parent) return nodeAt(main.indexOf(n), main.length, turn); const i = main.findIndex((m) => m.id === n.parent), kin = nodes.filter((x) => x.parent === n.parent), a = (Math.max(i, 0) / Math.max(main.length, 1)) * Math.PI * 2 + turn + (kin.indexOf(n) - (kin.length - 1) / 2) * 0.42; return [3.5 * Math.cos(a), 0, 3.5 * Math.sin(a)];
+  });
+}
 /** Pushes overlapping labels apart vertically. Order is stable, so labels do not swap while moving. */
 export function placeLabels(points: { x: number; y: number }[], w: number, h: number) {
   const out = points.map((p, i) => ({ i, x: p.x, y: p.y < -4 ? p.y - 18 - h : p.y + 20 })).sort((a, b) => a.y - b.y || a.i - b.i);

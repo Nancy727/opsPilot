@@ -10,6 +10,8 @@ import { dispatch } from './notify';
 import { cadence, consume } from './quota';
 import { handlers, paged, type H } from './router';
 import { dayStats } from './scheduler';
+import { isFailed, markFixed, upsertRun } from './pipelines';
+import { settleReruns } from './reruns';
 import { all, audit, conflict, hm, hmacHex, HttpError, iso, isoN, isUnique, newId, notFound, one, paginate, random, readCapped, readCursor, run, safeEqual, seal, sha256 } from './util';
 
 /* Boards */
@@ -27,7 +29,8 @@ const board = async (c: H, id: string) => { const b = (await boards(c, id))[0]; 
 async function integrations(c: H, id?: string): Promise<Integration[]> {
   const i = await all<{ id: string; provider: AppKind; account: string; permissions: string; revoked_at: number | null; created_at: number }>(c.db, `SELECT * FROM integrations WHERE owner_id=?${id ? ' AND id=?' : ' AND revoked_at IS NULL'} ORDER BY created_at`, c.owner, ...(id ? [id] : [])), al = new Set(allowlist(c).map((a) => a.repo.toLowerCase()));
   const r = await all<{ id: string; integration_id: string; repo_id: string; full_name: string; private: number; monitor_id: string | null }>(c.db, 'SELECT * FROM repositories WHERE owner_id=? ORDER BY full_name LIMIT 200', c.owner);
-  return i.map((x) => ({ id: x.id, provider: x.provider, account: x.account, permissions: Object.entries(JSON.parse(x.permissions) as Record<string, string>).map(([k, v]) => `${k}: ${v}`), revoked: !!x.revoked_at, createdAt: iso(x.created_at), repositories: r.filter((y) => y.integration_id === x.id).map((y) => ({ id: y.id, repoId: y.repo_id, fullName: y.full_name, private: !!y.private, monitorId: y.monitor_id, retryAllowed: x.provider === 'github_retry' && !y.private && al.has(y.full_name.toLowerCase()) })) }));
+  const fx = (await all<{ id: string; account: string; permissions: string; repositories: string; revoked_at: number | null; created_at: number }>(c.db, `SELECT * FROM fix_apps WHERE owner_id=?${id ? ' AND id=?' : ' AND revoked_at IS NULL'}`, c.owner, ...(id ? [id] : []))).map((x): Integration => ({ id: x.id, provider: 'github_fix', account: x.account, permissions: Object.entries(JSON.parse(x.permissions) as Record<string, string>).map(([k, v]) => `${k}: ${v}`), revoked: !!x.revoked_at, createdAt: iso(x.created_at), repositories: (JSON.parse(x.repositories) as { repoId: string; fullName: string; private: boolean }[]).map((y) => ({ id: `fixrepo-${y.repoId}`, ...y, monitorId: null, retryAllowed: false })) }));
+  return [...i.map((x) => ({ id: x.id, provider: x.provider, account: x.account, permissions: Object.entries(JSON.parse(x.permissions) as Record<string, string>).map(([k, v]) => `${k}: ${v}`), revoked: !!x.revoked_at, createdAt: iso(x.created_at), repositories: r.filter((y) => y.integration_id === x.id).map((y) => ({ id: y.id, repoId: y.repo_id, fullName: y.full_name, private: !!y.private, monitorId: y.monitor_id, retryAllowed: x.provider === 'github_retry' && !y.private && al.has(y.full_name.toLowerCase()) })) })), ...fx];
 }
 interface GhRepo { id: number; full_name: string; private: boolean }
 const listRepos = async (c: Ctx, kind: AppKind, inst: string) => (await gh<{ repositories: GhRepo[] }>(c, '/installation/repositories?per_page=100', await installationToken(c, kind, inst, [], { metadata: 'read' }))).data.repositories;
@@ -68,22 +71,23 @@ export const workspaceHandlers = handlers({
   },
   'GET /integrations': (c) => integrations(c),
   'POST /integrations/github/start': async (c) => {
-    const kind: AppKind = c.body.access === 'retry' ? 'github_retry' : 'github', a = requireApp(c, kind), state = random(32);
-    await run(c.db, 'INSERT INTO auth_flows (id,kind,secret_hash,owner_id,expires_at,created_at) VALUES (?,?,?,?,?,?)', newId(), kind, await sha256(state), c.owner, c.now + 10 * MINUTE, c.now);
+    const kind: AppKind = c.body.access === 'retry' ? 'github_retry' : c.body.access === 'fix' ? 'github_fix' : 'github', a = requireApp(c, kind), state = random(32);
+    await run(c.db, 'INSERT INTO auth_flows (id,kind,secret_hash,owner_id,return_to,expires_at,created_at) VALUES (?,?,?,?,?,?,?)', newId(), kind === 'github_fix' ? 'github' : kind, await sha256(state), c.owner, kind === 'github_fix' ? 'fix' : null, c.now + 10 * MINUTE, c.now);
     return { url: `${c.deps.githubWeb}/apps/${a.slug}/installations/new?state=${state}` };
   },
   'GET /integrations/github/callback': async (c) => {
     const q = c.url.searchParams, inst = q.get('installation_id') ?? '', done = (r: string) => redirect(`${c.env.APP_ORIGIN.split(',')[0]}/app/integrations#result=${r}`);
-    const f = await c.db.prepare("UPDATE auth_flows SET consumed_at=? WHERE secret_hash=? AND kind IN ('github','github_retry') AND consumed_at IS NULL AND expires_at>? RETURNING owner_id, kind").bind(c.now, await sha256(q.get('state') ?? ''), c.now).first<{ owner_id: string; kind: AppKind }>();
+    const f = await c.db.prepare("UPDATE auth_flows SET consumed_at=? WHERE secret_hash=? AND kind IN ('github','github_retry') AND consumed_at IS NULL AND expires_at>? RETURNING owner_id, CASE return_to WHEN 'fix' THEN 'github_fix' ELSE kind END AS kind").bind(c.now, await sha256(q.get('state') ?? ''), c.now).first<{ owner_id: string; kind: AppKind }>();
     if (!f || !/^\d{1,20}$/.test(inst)) return done('expired');
     const a = requireApp(c, f.kind), tok = await exchangeCode(c, a.clientId, a.clientSecret, q.get('code') ?? ''); if (!tok) return done('provider');
     try {
       // The person who installed must be the workspace owner and must see this installation.
       const [who, seen, u] = await Promise.all([gh<{ id: number }>(c, '/user', tok), gh<{ installations: { id: number; account: { login: string }; permissions: Record<string, string> }[] }>(c, '/user/installations?per_page=100', tok), one<{ github_id: string }>(c.db, 'SELECT github_id FROM users WHERE id=? AND deleted_at IS NULL', f.owner_id)]);
       const i = seen.data.installations.find((x) => String(x.id) === inst); if (!u || String(who.data.id) !== u.github_id || !i) return done('not_allowed');
-      const id = newId();
+      const id = newId(), mayUse = async () => { const visible = new Set((await gh<{ repositories: GhRepo[] }>(c, `/user/installations/${inst}/repositories?per_page=100`, tok)).data.repositories.map((r) => r.id)); return (await listRepos(c, f.kind, inst)).filter((r) => visible.has(r.id)).slice(0, 20); };
+      if (f.kind === 'github_fix') { const repos = (await mayUse()).map((r) => ({ repoId: String(r.id), fullName: r.full_name, private: r.private })); await c.db.batch([c.db.prepare('UPDATE fix_apps SET revoked_at=? WHERE owner_id=? AND revoked_at IS NULL').bind(c.now, f.owner_id), c.db.prepare('INSERT INTO fix_apps (id,owner_id,external_id,account,permissions,repositories,created_at) VALUES (?,?,?,?,?,?,?)').bind(id, f.owner_id, inst, i.account.login, JSON.stringify(i.permissions ?? PERMISSIONS.github_fix), JSON.stringify(repos), c.now), audit(c.db, f.owner_id, f.owner_id, 'integration.connect', id, 'ok', c.now)]); return done('connected'); }
       await c.db.batch([c.db.prepare('UPDATE integrations SET revoked_at=? WHERE owner_id=? AND provider=? AND revoked_at IS NULL').bind(c.now, f.owner_id, f.kind), c.db.prepare('INSERT INTO integrations (id,owner_id,provider,external_id,account,permissions,created_at) VALUES (?,?,?,?,?,?,?)').bind(id, f.owner_id, f.kind, inst, i.account.login, JSON.stringify(i.permissions ?? PERMISSIONS[f.kind]), c.now), audit(c.db, f.owner_id, f.owner_id, 'integration.connect', id, 'ok', c.now)]);
-      const visible = new Set((await gh<{ repositories: GhRepo[] }>(c, `/user/installations/${inst}/repositories?per_page=100`, tok)).data.repositories.map((r) => r.id)), repos = (await listRepos(c, f.kind, inst)).filter((r) => visible.has(r.id)).slice(0, 20);
+      const repos = await mayUse();
       if (repos.length) await c.db.batch(repos.map((r) => c.db.prepare('INSERT INTO repositories (id,owner_id,integration_id,repo_id,full_name,private,created_at) VALUES (?,?,?,?,?,?,?)').bind(newId(), f.owner_id, id, String(r.id), r.full_name, r.private ? 1 : 0, c.now)));
       return done('connected');
     } catch (e) { if (isUnique(e)) return done('in_use'); if (e instanceof ProviderError) return done('provider'); throw e; }
@@ -97,7 +101,7 @@ export const workspaceHandlers = handlers({
     await c.db.batch([c.db.prepare('UPDATE repositories SET monitor_id=NULL WHERE integration_id=?').bind(i.id), ...want.map((w) => c.db.prepare('UPDATE repositories SET monitor_id=?, full_name=?, private=? WHERE integration_id=? AND repo_id=?').bind(w.monitorId, live.get(w.repoId)!.full_name, live.get(w.repoId)!.private ? 1 : 0, i.id, w.repoId))]);
     return (await integrations(c, i.id))[0]!;
   },
-  'DELETE /integrations/:id': async (c) => { if (!(await run(c.db, 'UPDATE integrations SET revoked_at=? WHERE id=? AND owner_id=? AND revoked_at IS NULL', c.now, c.params.id, c.owner))) throw notFound(); await c.db.batch([c.db.prepare("UPDATE actions SET state='cancelled', version=version+1 WHERE integration_id=? AND state='proposed'").bind(c.params.id), audit(c.db, c.owner, c.owner, 'integration.revoke', c.params.id, 'ok', c.now)]); return null; },
+  'DELETE /integrations/:id': async (c) => { if (await run(c.db, 'UPDATE fix_apps SET revoked_at=? WHERE id=? AND owner_id=? AND revoked_at IS NULL', c.now, c.params.id, c.owner)) { await audit(c.db, c.owner, c.owner, 'integration.revoke', c.params.id, 'ok', c.now).run(); return null; } if (!(await run(c.db, 'UPDATE integrations SET revoked_at=? WHERE id=? AND owner_id=? AND revoked_at IS NULL', c.now, c.params.id, c.owner))) throw notFound(); await c.db.batch([c.db.prepare("UPDATE actions SET state='cancelled', version=version+1 WHERE integration_id=? AND state='proposed'").bind(c.params.id), audit(c.db, c.owner, c.owner, 'integration.revoke', c.params.id, 'ok', c.now)]); return null; },
   'POST /hooks/github': async (c) => {
     const secret = c.env.GITHUB_WEBHOOK_SECRET; if (!secret) throw new HttpError(503, 'not_configured', 'Webhooks are not configured.');
     const { bytes, truncated } = await readCapped(c.req, 1024 * 1024); if (truncated) throw new HttpError(413, 'too_large', 'Payload is larger than 1 MiB.');
@@ -175,14 +179,14 @@ export const workspaceHandlers = handlers({
 interface Hook {
   action?: string; installation?: { id: number }; repository?: { id: number; full_name: string; default_branch: string }; repositories_removed?: { id: number }[];
   ref?: string; after?: string; deleted?: boolean; head_commit?: { timestamp?: string } | null;
-  workflow_run?: { id: number; run_attempt: number; name: string; path: string; head_branch: string | null; head_sha: string; status: string; conclusion: string | null; html_url: string; updated_at: string };
+  workflow_run?: { id: number; run_attempt: number; name: string; path: string; head_branch: string | null; head_sha: string; status: string; conclusion: string | null; html_url: string; updated_at: string; run_started_at?: string };
   deployment?: { id: number; environment: string; sha: string; ref: string }; deployment_status?: { state: string; target_url?: string; environment_url?: string; created_at: string };
 }
 const SHA = /^[0-9a-f]{40}$/, https = (u: unknown) => (typeof u === 'string' && /^https:\/\/[^\s"'<>]{1,500}$/.test(u) ? u : null), when = (s: unknown, now: number) => { const t = typeof s === 'string' ? Date.parse(s) : NaN; return Number.isFinite(t) ? Math.min(t, now) : now; };
 /** Builds effects for one verified delivery. Unknown installations and repositories produce none. */
 async function hook(c: H, event: string, p: Hook): Promise<D1PreparedStatement[]> {
   const inst = String(p.installation?.id ?? ''); if (!/^\d+$/.test(inst)) return [];
-  if (event === 'installation' && (p.action === 'deleted' || p.action === 'suspend')) return [c.db.prepare("UPDATE actions SET state='cancelled', version=version+1 WHERE state='proposed' AND integration_id IN (SELECT id FROM integrations WHERE external_id=?)").bind(inst), c.db.prepare('UPDATE integrations SET revoked_at=? WHERE external_id=? AND revoked_at IS NULL').bind(c.now, inst)];
+  if (event === 'installation' && (p.action === 'deleted' || p.action === 'suspend')) return [c.db.prepare("UPDATE actions SET state='cancelled', version=version+1 WHERE state='proposed' AND integration_id IN (SELECT id FROM integrations WHERE external_id=?)").bind(inst), c.db.prepare('UPDATE integrations SET revoked_at=? WHERE external_id=? AND revoked_at IS NULL').bind(c.now, inst), c.db.prepare('UPDATE fix_apps SET revoked_at=? WHERE external_id=? AND revoked_at IS NULL').bind(c.now, inst)];
   if (event === 'installation_repositories') return (p.repositories_removed ?? []).slice(0, 100).map((r) => c.db.prepare('DELETE FROM repositories WHERE repo_id=? AND integration_id IN (SELECT id FROM integrations WHERE external_id=?)').bind(String(r.id), inst));
   const rid = String(p.repository?.id ?? ''), repos = await all<{ id: string; owner_id: string; monitor_id: string | null; provider: AppKind; full_name: string }>(c.db, 'SELECT r.id, r.owner_id, r.monitor_id, r.full_name, i.provider FROM repositories r JOIN integrations i ON i.id=r.integration_id WHERE i.external_id=? AND i.revoked_at IS NULL AND r.repo_id=?', inst, rid), out: D1PreparedStatement[] = [];
   for (const r of repos) {
@@ -191,6 +195,10 @@ async function hook(c: H, event: string, p: Hook): Promise<D1PreparedStatement[]
     if (event === 'workflow_run' && p.workflow_run && SHA.test(p.workflow_run.head_sha)) {
       const w = p.workflow_run, t = (s: unknown) => String(s ?? '').slice(0, 200);
       if (r.provider === 'github') out.push(c.db.prepare("INSERT INTO workflow_runs (id,owner_id,repo_ref,monitor_id,run_id,attempt,workflow,workflow_path,branch,sha,status,conclusion,url,observed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (repo_ref,run_id) DO UPDATE SET attempt=excluded.attempt, status=excluded.status, conclusion=excluded.conclusion, observed_at=excluded.observed_at WHERE excluded.attempt>attempt OR (excluded.attempt=attempt AND status<>'completed')").bind(newId(), r.owner_id, r.id, r.monitor_id, String(w.id), Number(w.run_attempt) || 1, t(w.name), t(w.path), t(w.head_branch), w.head_sha, t(w.status), w.conclusion ? t(w.conclusion) : null, https(w.html_url), when(w.updated_at, c.now)));
+      if (r.provider === 'github') {
+        const finished = w.status === 'completed', conclusion = finished && w.conclusion ? t(w.conclusion) : null, at = when(w.updated_at, c.now), start = Date.parse(w.run_started_at ?? ''), i = { provider: 'github' as const, source: r.full_name, repoRef: r.id, connectorId: null, externalId: String(w.id), attempt: Number(w.run_attempt) || 1, name: t(w.name), branch: t(w.head_branch) || null, sha: w.head_sha, status: finished ? ('completed' as const) : w.status === 'in_progress' ? ('running' as const) : ('queued' as const), conclusion, url: https(w.html_url), startedAt: Number.isFinite(start) ? start : null, finishedAt: finished ? at : null, at, logState: isFailed(conclusion) ? ('pending' as const) : ('none' as const) };
+        out.push(upsertRun(c, r.owner_id, i)); if (finished) out.push(...(await settleReruns(c, r.owner_id, 'github', r.full_name, i.externalId, i.attempt, conclusion))); if (conclusion === 'success') out.push(markFixed(c, r.owner_id, i));
+      }
       if (w.status === 'completed') for (const a of await all<ActionRow>(c.db, "SELECT * FROM actions WHERE owner_id=? AND repo_id=? AND run_id=? AND run_attempt<? AND state IN ('executing','accepted','unknown')", r.owner_id, rid, String(w.id), Number(w.run_attempt) || 1)) if (!out.some((x) => (x as { action?: string }).action === a.id)) out.push(...settle(c, a, w.conclusion).map((x) => Object.assign(x, { action: a.id })));
     }
     if (event === 'deployment_status' && r.provider === 'github' && p.deployment && p.deployment_status && SHA.test(p.deployment.sha)) {

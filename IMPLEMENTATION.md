@@ -6,9 +6,9 @@ Last updated 26 December 2026. **Status: works locally against fixtures. Not val
 
 | Suite | Environment | Result |
 | --- | --- | --- |
-| `pnpm test` | Node 22, Vitest 5 | 139 of 139 passed |
-| `pnpm test:integration` | Workers runtime (workerd) with real local D1 migrations | 43 of 43 passed |
-| `pnpm test:e2e` | Headless Chromium, production build and production security policy | 12 of 12 passed |
+| `pnpm test` | Node 22, Vitest 5 | 178 of 178 passed |
+| `pnpm test:integration` | Workers runtime (workerd) with real local D1 migrations | 71 of 71 passed |
+| `pnpm test:e2e` | Headless Chromium, production build and production security policy | 14 of 14 passed |
 | `pnpm lint`, `pnpm typecheck`, `pnpm build` | | Passed |
 | Accessibility rules (axe, WCAG 2.2 AA tags) | Every page in light and dark at 1440 px | No violations |
 | Reflow | Every page at 320 px, plus an incident at the equivalent of 200% zoom | No sideways scrolling |
@@ -18,14 +18,47 @@ Last updated 26 December 2026. **Status: works locally against fixtures. Not val
 
 | Measure | Result | Target |
 | --- | --- | --- |
-| Initial JavaScript | 162 KiB gzip | 250 KiB |
-| Landing LCP and CLS, median of 5 | 1.38 s and 0 | 2.5 s and 0.1 |
-| Dashboard content ready, median of 5 | 1.88 s | 3 s |
+| Initial JavaScript | 166 KiB gzip | 250 KiB |
+| Landing LCP and CLS, median of 5 | 1.28 s and 0 | 2.5 s and 0.1 |
+| Dashboard content ready and CLS, median of 5 | 1.76 s and 0.06 | 3 s and 0.1 |
+| D1 rows for one dashboard load, 60 runs and 10 containers | 221 read | 900 |
+| D1 rows for one connector report with no change | 6 written | 15 |
 | D1 rows for one healthy check | 6 written, 67 read | Estimates in code are 9 and 260 |
 | Retrieval Recall@3, 20 answerable synthetic queries | 0.95 | None set |
 | Retrieval false matches, 6 no-answer queries | 1 | None set |
 
 The page timings used simulated mobile 4G with a 4x slower CPU and a local server. The dashboard had 3 services, which is the limit for one owner, so it had fewer than the ten seeded cards named in the plan. Reports are in `docs/reports`.
+
+## Delivery platform: audit and result
+
+The audit compared 22 requested capabilities with the code of 26 December 2026. "Before" is what existed then. All of these pass against local fixtures. None has been run against a live provider.
+
+| # | Capability | Before | Now | Code | Not verified |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Integration hub | GitHub and alerts only | Built | `pages/workspace.tsx`, `components/connectors.tsx` | Live accounts |
+| 2 | GitHub Actions runs and jobs | Runs only | Built, with jobs and steps | `pipelines.ts` | Live GitHub |
+| 3 | Jenkins | Missing | Built, through the connector | `connector`, `connectors.ts` | A real Jenkins server |
+| 4 | Docker containers | Missing | Built, through the connector | same | A real Docker engine |
+| 5 | Prometheus | Missing | Built, up to six queries | same | A real Prometheus server |
+| 6 | Grafana alerts | Missing | Built | `connectors.ts` | A real Grafana server |
+| 7 | Automatic log retrieval | Missing | Built. One log a minute, the last 96 KB | `pipelines.ts` | The storage host GitHub uses today |
+| 8 | Log parsing and redaction | Paste only | Built for fetched logs | `domain/logs.ts` | Unusual secret formats |
+| 9 | Failed stage | Missing | Built | `pipelines.ts` | |
+| 10 | Source file and line | Missing | Built, and checked at the commit | `domain/logs.ts` | Formats of less common tools |
+| 11 | Event correlation | Incident and deployment only | Built for six kinds of event | `domain/correlate.ts` | |
+| 12 | Root cause analysis | Incidents only | Built for pipelines. Rules first, AI by consent | `domain/pipeline.ts`, `ai.ts` | Live Workers AI |
+| 13 | Code fix suggestions | Missing | Built. Compiler and linter corrections, or a checked AI patch | `fixes.ts`, `domain/patch.ts` | Live Workers AI |
+| 14 | Side-by-side diff | Missing | Built | `components/devops.tsx` | Screen readers |
+| 15 | Draft pull requests | Missing | Built, through a third app | `fixes.ts` | Live GitHub |
+| 16 | Controlled reruns | Inside an incident only | Built for any failed run, and for Jenkins | `reruns.ts` | Live GitHub and Jenkins |
+| 17 | Recovery check | Uptime only | Built. A passing pipeline alone is never called recovered | `pipelines.ts` | |
+| 18 | Copilot | One incident at a time | Built for the workspace | `copilot.ts` | Live Workers AI |
+| 19 | Search of past failures | Runbooks only | Built. It matches words, not meaning | `pipelines.ts` | |
+| 20 | 3D dependency map | Services only | Containers and pipelines added | `scenes`, `service-map.tsx` | Real graphics cards |
+| 21 | Pipeline dashboard | Missing | Built | `pages/pipelines.tsx` | |
+| 22 | Release comparison | Checks side by side | Built, with a verdict and changed files | `command.ts` | |
+
+What these do not do: import runs from before you connect, read Grafana dashboards, run Prometheus queries from the browser, add missing packages, or change workflow files, lockfiles and Dockerfiles.
 
 ## Requirement groups
 
@@ -33,7 +66,7 @@ The page timings used simulated mobile 4G with a 4x slower CPU and a local serve
 | --- | --- | --- | --- | --- |
 | 03 Visual direction | `packages/ui`, `apps/web/src/components`, `pages` | Browser suite, `docs/screenshots` | Built and reviewed by eye at five widths in two themes | No automated pixel comparison |
 | 04 Three.js | `apps/web/src/scenes`, `components/service-map.tsx` | A16 | 3D and SVG versions work, with the same drawer | Real GPUs and phones. Tests used software rendering |
-| Pilot Buddy | `apps/web/src/buddy` | `tests/e2e/buddy.spec.ts`, `apps/web/test/buddy.test.ts` | Client-side guide with keyword matching. It opens pages, flies to controls and speaks replies with on-device voices, and never changes data | Real GPUs, phones and real voices |
+| Pilot Buddy | `apps/web/src/buddy` | `tests/e2e/buddy.spec.ts`, `apps/web/test/buddy.test.ts` | Client-side guide with keyword matching. Its tour has twelve stops and covers the delivery platform. It opens pages, flies to controls and speaks replies with on-device voices, and never changes data | Real GPUs, phones and real voices |
 | Motion | `apps/web/src/lib/store.ts` | Buddy tests | The in-app pause control was removed on request. Only the device's reduced-motion setting stills the scenes | WCAG 2.2.2 expects a pause control for long-running motion, so this is a known gap |
 | 05 Screens | `apps/web/src/main.tsx`, `pages` | Browser suite | Every listed route exists | |
 | 06 Architecture | `docs/ARCHITECTURE.md` | Bundle check | Fixtures are absent from the production bundle | |
@@ -72,7 +105,7 @@ M1 to M6 meet their gates locally. M7 is incomplete until the pending items belo
 ## Pending
 
 1. **Live validation.** Sign-in, probes, cron, alerts, GitHub Apps and Workers AI need real accounts. Follow `docs/DEPLOYMENT.md`.
-2. **CPU time on Workers Free.** The 10 ms limit is unmeasured. Staging starts with one monitor for this reason. Large account exports are the most likely request to exceed it.
+2. **CPU time on Workers Free.** The 10 ms limit is unmeasured. Staging starts with one monitor for this reason. Analysing a failure log is now the most likely work to exceed it, followed by large account exports. The log size limit is `KEEP` in `apps/api/src/pipelines.ts`.
 3. **Firefox and WebKit.** They were not available where this was built. `ALL_BROWSERS=1` and the CI workflow run the signed-out tests in both. Signed-in tests run only in Chromium: Firefox lacks phone emulation, and WebKit refuses the sign-in cookie over local HTTP.
 4. **Assistive technology.** Keyboard paths are tested. No one has used a screen reader on it yet.
 5. **Usability test** with five consenting developers. See `docs/USABILITY.md`.
@@ -86,5 +119,7 @@ M1 to M6 meet their gates locally. M7 is incomplete until the pending items belo
 - Redaction misses unusual secret formats.
 
 ## Credentials needed
+
+The steps and the exact permissions for each provider are in `docs/PROVIDERS.md`, which ends with a checklist for real accounts.
 
 Required: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `DATA_ENCRYPTION_KEY`, a D1 database ID and the final origins. Optional groups are in `docs/PROVIDERS.md`.

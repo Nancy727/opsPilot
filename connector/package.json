@@ -1,0 +1,12 @@
+{
+  "name": "connector",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/opspilot-connector.mjs --log-level=warning",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": { "@opspilot/domain": "workspace:*", "@opspilot/contracts": "workspace:*" },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}
