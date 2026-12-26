@@ -18,6 +18,7 @@ export function useGet<K extends RouteKey>(k: K, a: Args<K> = {}, o: { poll?: nu
 export function useSend<K extends RouteKey>(k: K, o: { done?: string; refresh?: RouteKey[]; onSuccess?: (d: Res<K>) => void } = {}) {
   const qc = useQueryClient(), last = useRef<{ body: string; key: string } | null>(null);
   return useMutation<Res<K>, ApiError, Args<K>>({
+    mutationKey: [k],
     mutationFn: async (a) => {
       const body = JSON.stringify(a); if (last.current?.body !== body) last.current = { body, key: crypto.randomUUID() };
       const r = await (call as (k: RouteKey, a: unknown) => Promise<{ data: unknown }>)(k, { ...a, ...((routes[k] as RouteDef).idempotent ? { idempotencyKey: last.current.key } : {}) }); last.current = null; return r.data as Res<K>;

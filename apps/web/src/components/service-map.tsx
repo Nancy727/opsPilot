@@ -1,5 +1,5 @@
 import { Button, Card, StatusBadge, StatusShape, statusColor, statusWord, type UiStatus } from '@opspilot/ui';
-import { List, Map as MapIcon, Pause, Play, RotateCcw, ZoomIn } from 'lucide-react';
+import { List, Map as MapIcon, RotateCcw, ZoomIn } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { canRender3d, nodeAt, placeLabels, project } from '../scenes/project';
 import { useReducedMotion } from '../lib/store';
@@ -8,14 +8,14 @@ export interface MapNode { id: string; name: string; status: UiStatus; dependenc
 const H = 360, LABEL_W = 128, START = 0.5;
 export function ServiceMap({ nodes, onSelect, className = '' }: { nodes: MapNode[]; onSelect: (id: string) => void; className?: string }) {
   const reduced = useReducedMotion(), box = useRef<HTMLDivElement>(null), labels = useRef<(HTMLButtonElement | null)[]>([]), svg = useRef<SVGSVGElement>(null), api = useRef<((t: number) => void) | null>(null), turn = useRef(START);
-  const [list, setList] = useState(false), [paused, setPaused] = useState(true), [gl, setGl] = useState(false), [w, setW] = useState(0), [zoom, setZoom] = useState(1), [wheel, setWheel] = useState(false);
-  const scale = Math.max(24, Math.min(70, (w - LABEL_W) / 5.2)) * zoom, lost = useCallback(() => { setGl(false); setPaused(true); }, []);
+  const [list, setList] = useState(false), [gl, setGl] = useState(false), [w, setW] = useState(0), [zoom, setZoom] = useState(1), [wheel, setWheel] = useState(false);
+  const scale = Math.max(24, Math.min(70, (w - LABEL_W) / 5.2)) * zoom, lost = useCallback(() => setGl(false), []);
   // Topology only: status polling must not rebuild geometry.
   const sig = nodes.map((n) => `${n.id}:${n.status}:${n.dependencies.join()}`).join('|'), sceneNodes = useMemo(() => nodes.map(({ id, status, dependencies }) => ({ id, status, dependencies })), [sig]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const el = box.current; if (!el) return; const ro = new ResizeObserver(([e]) => setW(e!.contentRect.width)); ro.observe(el); return () => ro.disconnect(); }, [list]);
   useEffect(() => {
-    if (reduced || list || !box.current) { setGl(false); setPaused(true); return; }
-    let idle = 0; const ric = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 300)), io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { io.disconnect(); idle = ric(() => { if (canRender3d()) { setGl(true); setPaused(false); } }); } }); io.observe(box.current);
+    if (reduced || list || !box.current) { setGl(false); return; }
+    let idle = 0; const ric = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 300)), io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { io.disconnect(); idle = ric(() => { if (canRender3d()) setGl(true); }); } }); io.observe(box.current);
     return () => { io.disconnect(); (window.cancelIdleCallback ?? clearTimeout)(idle); };
   }, [reduced, list]);
   const draw = useCallback(() => {
@@ -27,18 +27,16 @@ export function ServiceMap({ nodes, onSelect, className = '' }: { nodes: MapNode
   }, [nodes, scale, w]);
   useEffect(draw, [draw, gl]);
   const drawRef = useRef(draw); useEffect(() => { drawRef.current = draw; }, [draw]); const ready = useCallback(() => drawRef.current(), []);
-  // During an outage the map holds still.
-  const outage = nodes.some((n) => n.status === 'down');
   useEffect(() => {
-    if (paused || outage || !gl) return; let last = performance.now(), slow = 0;
+    if (!gl) return; let last = performance.now(), slow = 0;
     const t = setInterval(() => { const now = performance.now(), dt = now - last; last = now; if (document.hidden) return; slow = dt > 150 ? slow + 1 : 0; if (slow > 20) return lost(); turn.current += Math.min(dt, 100) * 0.00008; draw(); }, 1000 / 30);
     return () => clearInterval(t);
-  }, [paused, outage, gl, draw, lost]);
+  }, [gl, draw, lost]);
   useEffect(() => { const el = box.current; if (!el || !wheel) return; const f = (e: WheelEvent) => { e.preventDefault(); setZoom((z) => Math.max(0.7, Math.min(1.6, z - Math.sign(e.deltaY) * 0.1))); }; el.addEventListener('wheel', f, { passive: false }); return () => el.removeEventListener('wheel', f); }, [wheel, list]);
   const deps = nodes.some((n) => n.dependencies.some((d) => nodes.some((x) => x.id === d)));
-  return <Card className={className} aria-label="Service map">
+  return <Card id="service-map" className={className} aria-label="Service map">
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-semibold">Services</h2><div className="flex flex-wrap gap-1">
-      {!list && <><Button tone="quiet" className="px-3" onClick={() => { turn.current = START; setZoom(1); requestAnimationFrame(draw); }}><RotateCcw aria-hidden size={16} />Reset view</Button>{gl && !outage && <Button tone="quiet" className="px-3" aria-pressed={paused} onClick={() => setPaused(!paused)}>{paused ? <Play aria-hidden size={16} /> : <Pause aria-hidden size={16} />}{paused ? 'Resume' : 'Pause'}</Button>}<Button tone="quiet" className="px-3" aria-pressed={wheel} onClick={() => setWheel(!wheel)}><ZoomIn aria-hidden size={16} />{wheel ? 'Stop zoom' : 'Scroll to zoom'}</Button></>}
+      {!list && <><Button tone="quiet" className="px-3" onClick={() => { turn.current = START; setZoom(1); requestAnimationFrame(draw); }}><RotateCcw aria-hidden size={16} />Reset view</Button><Button tone="quiet" className="px-3" aria-pressed={wheel} onClick={() => setWheel(!wheel)}><ZoomIn aria-hidden size={16} />{wheel ? 'Stop zoom' : 'Scroll to zoom'}</Button></>}
       <Button tone="quiet" className="px-3" onClick={() => setList(!list)}>{list ? <MapIcon aria-hidden size={16} /> : <List aria-hidden size={16} />}{list ? 'Map view' : 'List view'}</Button></div></div>
     <div className={list ? '' : 'grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'}>
       {!list && <div ref={box} data-testid="service-map" data-renderer={gl ? 'webgl' : 'svg'} className="relative overflow-hidden rounded-control bg-page" style={{ height: H, touchAction: 'pan-y' }}>

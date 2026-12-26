@@ -26,6 +26,7 @@ flowchart TD
 | `apps/api/src` | Worker: router, handlers, scheduler, probe, outbox, GitHub, actions |
 | `apps/api/dev` | Local fixtures. Lint rules and a bundle check keep them out of production |
 | `apps/web` | Routes, board, 3D scenes and their SVG equivalents |
+| `apps/web/src/buddy` | Pilot Buddy. Add a topic in `registry.ts` with a route and an element ID; a test fails if either does not exist |
 
 ## One scheduled check
 

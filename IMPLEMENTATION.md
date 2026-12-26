@@ -6,9 +6,9 @@ Last updated 26 December 2026. **Status: works locally against fixtures. Not val
 
 | Suite | Environment | Result |
 | --- | --- | --- |
-| `pnpm test` | Node 22, Vitest 5 | 94 of 94 passed |
+| `pnpm test` | Node 22, Vitest 5 | 135 of 135 passed |
 | `pnpm test:integration` | Workers runtime (workerd) with real local D1 migrations | 43 of 43 passed |
-| `pnpm test:e2e` | Headless Chromium, production build and production security policy | 6 of 6 passed |
+| `pnpm test:e2e` | Headless Chromium, production build and production security policy | 10 of 10 passed |
 | `pnpm lint`, `pnpm typecheck`, `pnpm build` | | Passed |
 | Accessibility rules (axe, WCAG 2.2 AA tags) | Every page in light and dark at 1440 px | No violations |
 | Reflow | Every page at 320 px, plus an incident at the equivalent of 200% zoom | No sideways scrolling |
@@ -19,8 +19,8 @@ Last updated 26 December 2026. **Status: works locally against fixtures. Not val
 | Measure | Result | Target |
 | --- | --- | --- |
 | Initial JavaScript | 162 KiB gzip | 250 KiB |
-| Landing LCP and CLS, median of 5 | 1.28 s and 0 | 2.5 s and 0.1 |
-| Dashboard content ready, median of 5 | 1.76 s | 3 s |
+| Landing LCP and CLS, median of 5 | 1.38 s and 0 | 2.5 s and 0.1 |
+| Dashboard content ready, median of 5 | 1.88 s | 3 s |
 | D1 rows for one healthy check | 6 written, 67 read | Estimates in code are 9 and 260 |
 | Retrieval Recall@3, 20 answerable synthetic queries | 0.95 | None set |
 | Retrieval false matches, 6 no-answer queries | 1 | None set |
@@ -33,6 +33,8 @@ The page timings used simulated mobile 4G with a 4x slower CPU and a local serve
 | --- | --- | --- | --- | --- |
 | 03 Visual direction | `packages/ui`, `apps/web/src/components`, `pages` | Browser suite, `docs/screenshots` | Built and reviewed by eye at five widths in two themes | No automated pixel comparison |
 | 04 Three.js | `apps/web/src/scenes`, `components/service-map.tsx` | A16 | 3D and SVG versions work, with the same drawer | Real GPUs and phones. Tests used software rendering |
+| Pilot Buddy | `apps/web/src/buddy` | `tests/e2e/buddy.spec.ts`, `apps/web/test/buddy.test.ts` | Client-side guide with keyword matching. It opens pages and points at controls, and never changes data | Real GPUs and phones |
+| Motion | `apps/web/src/lib/store.ts` | Buddy tests | The in-app pause control was removed on request. Only the device's reduced-motion setting stills the scenes | WCAG 2.2.2 expects a pause control for long-running motion, so this is a known gap |
 | 05 Screens | `apps/web/src/main.tsx`, `pages` | Browser suite | Every listed route exists | |
 | 06 Architecture | `docs/ARCHITECTURE.md` | Bundle check | Fixtures are absent from the production bundle | |
 | 07 Sign-in and targets | `handlers-account.ts`, `probe.ts`, `domain/url.ts` | A03, A04 | Passed with a fake GitHub | Live OAuth, live targets |
