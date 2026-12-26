@@ -20,7 +20,7 @@
     "build": "wrangler deploy --dry-run --outdir dist",
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
-    "db:local": "wrangler d1 migrations apply DB --local -c wrangler.dev.jsonc",
+    "db:local": "node ../../scripts/migrate-local.mjs",
     "db:migrate:staging": "wrangler d1 migrations apply DB --remote --env staging",
     "deploy:staging": "wrangler deploy --env staging"
   }
