@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start OpsPilot",
+      "type": "shell",
+      "command": "pnpm install --frozen-lockfile && pnpm dev",
+      "windows": { "command": "cmd", "args": ["/c", "start-opspilot.cmd"] },
+      "options": { "env": { "OPSPILOT_OPEN": "1" } },
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": false },
+      "problemMatcher": []
+    }
+  ]
+}

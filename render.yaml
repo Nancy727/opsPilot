@@ -7,7 +7,7 @@ services:
     staticPublishPath: apps/web/dist
     envVars:
       - key: NODE_VERSION
-        value: 22.12.0
+        value: 22.22.0
       - key: CI_DEPLOY
         value: "1"
       - key: VITE_API_ORIGIN

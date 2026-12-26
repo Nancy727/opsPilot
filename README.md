@@ -6,7 +6,9 @@ It has not been validated against live providers yet. [IMPLEMENTATION.md](IMPLEM
 
 ## Run it locally
 
-You need Node 22.12 or later and pnpm 10.28.
+On Windows, double-click `start-opspilot.cmd`, or press Ctrl+Shift+B in VS Code. It installs what is missing, starts the app and opens your browser. Close the window to stop it.
+
+On other systems you need any recent Node and pnpm 10.28. The project downloads the exact Node version it needs, so your own version does not have to match.
 
 ```
 corepack enable

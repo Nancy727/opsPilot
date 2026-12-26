@@ -1,3 +1,6 @@
+# pnpm downloads this Node version for every script, whatever is installed on the computer.
+useNodeVersion: 22.22.0
+
 packages:
   - "apps/*"
   - "packages/*"
