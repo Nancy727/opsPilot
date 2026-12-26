@@ -6,9 +6,9 @@ Last updated 26 December 2026. **Status: works locally against fixtures. Not val
 
 | Suite | Environment | Result |
 | --- | --- | --- |
-| `pnpm test` | Node 22, Vitest 5 | 135 of 135 passed |
+| `pnpm test` | Node 22, Vitest 5 | 139 of 139 passed |
 | `pnpm test:integration` | Workers runtime (workerd) with real local D1 migrations | 43 of 43 passed |
-| `pnpm test:e2e` | Headless Chromium, production build and production security policy | 10 of 10 passed |
+| `pnpm test:e2e` | Headless Chromium, production build and production security policy | 12 of 12 passed |
 | `pnpm lint`, `pnpm typecheck`, `pnpm build` | | Passed |
 | Accessibility rules (axe, WCAG 2.2 AA tags) | Every page in light and dark at 1440 px | No violations |
 | Reflow | Every page at 320 px, plus an incident at the equivalent of 200% zoom | No sideways scrolling |
@@ -33,7 +33,7 @@ The page timings used simulated mobile 4G with a 4x slower CPU and a local serve
 | --- | --- | --- | --- | --- |
 | 03 Visual direction | `packages/ui`, `apps/web/src/components`, `pages` | Browser suite, `docs/screenshots` | Built and reviewed by eye at five widths in two themes | No automated pixel comparison |
 | 04 Three.js | `apps/web/src/scenes`, `components/service-map.tsx` | A16 | 3D and SVG versions work, with the same drawer | Real GPUs and phones. Tests used software rendering |
-| Pilot Buddy | `apps/web/src/buddy` | `tests/e2e/buddy.spec.ts`, `apps/web/test/buddy.test.ts` | Client-side guide with keyword matching. It opens pages and points at controls, and never changes data | Real GPUs and phones |
+| Pilot Buddy | `apps/web/src/buddy` | `tests/e2e/buddy.spec.ts`, `apps/web/test/buddy.test.ts` | Client-side guide with keyword matching. It opens pages, flies to controls and speaks replies with on-device voices, and never changes data | Real GPUs, phones and real voices |
 | Motion | `apps/web/src/lib/store.ts` | Buddy tests | The in-app pause control was removed on request. Only the device's reduced-motion setting stills the scenes | WCAG 2.2.2 expects a pause control for long-running motion, so this is a known gap |
 | 05 Screens | `apps/web/src/main.tsx`, `pages` | Browser suite | Every listed route exists | |
 | 06 Architecture | `docs/ARCHITECTURE.md` | Bundle check | Fixtures are absent from the production bundle | |

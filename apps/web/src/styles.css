@@ -51,6 +51,13 @@
   .buddy > * { pointer-events: auto; }
   .buddy-launch { width: 92px; height: 104px; border-radius: 28px; }
   .buddy-launch canvas { display: block; }
+  .buddy-launch { position: relative; }
+  /* While he is out showing something, clicks go through to the page underneath. */
+  .buddy-launch[data-away] { pointer-events: none; will-change: transform; }
+  .buddy-here { position: absolute; bottom: 100%; left: 50%; translate: -50% 4px; white-space: nowrap; border-radius: 999px; background: var(--accent); color: var(--on-accent); padding: 5px 12px; font-size: 0.8125rem; font-weight: 700; box-shadow: var(--shadow); opacity: 0; scale: 0.7; transition: opacity 0.18s, scale 0.18s; }
+  .buddy-launch[data-low='true'] .buddy-here { bottom: auto; top: 100%; translate: -50% -2px; }
+  .buddy-launch[data-arrived] .buddy-here { opacity: 1; scale: 1; }
+  .buddy-flat[data-left] { transform: scaleX(-1); } [data-mood='point'] .buddy-arm { transform: rotate(-95deg); } .buddy-mouth { transform-box: fill-box; transform-origin: 50% 0; } [data-talk] .buddy-mouth { animation: buddy-talk 0.26s infinite alternate; }
   .buddy[data-small] .buddy-launch { width: 48px; height: 48px; padding: 4px; border-radius: 999px; background: var(--paper); border: 1px solid var(--control); }
   .buddy-panel { display: flex; flex-direction: column; width: min(368px, calc(100vw - 24px)); height: min(500px, calc(100dvh - 212px)); min-height: 240px; overflow: hidden; border-radius: 20px; border: 1px solid var(--divider); background: var(--paper); box-shadow: var(--shadow); transform-origin: bottom right; animation: buddy-in 0.22s ease-out; }
   .buddy-note { position: relative; width: max-content; max-width: min(300px, calc(100vw - 24px)); border-radius: 18px 18px 6px 18px; border: 1px solid var(--divider); background: var(--paper); padding: 12px 14px; font-size: 0.875rem; box-shadow: var(--shadow); transform-origin: bottom right; animation: buddy-in 0.22s ease-out; }
@@ -69,6 +76,7 @@
   .loglines > div:target { outline: 2px solid var(--focus); }
 }
 @keyframes buddy-in { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
+@keyframes buddy-talk { to { transform: scaleY(2.2); } }
 @keyframes buddy-dot { 50% { transform: translateY(-3px); opacity: 0.5; } }
 @keyframes buddy-glow { 50% { opacity: 0.45; } }
 @keyframes buddy-float { 50% { transform: translateY(-3px); } }

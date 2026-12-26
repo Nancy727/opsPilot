@@ -2,7 +2,8 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import type * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { getMood, type Mood } from './mood';
+import { aim, getMood, type Mood } from './mood';
+import { isTalking } from './voice';
 const CLAY = '#f3ecdc', MINT = '#a5e6c3', DEEP = '#1f4a3a', GLOW = '#d6ffe8';
 const Clay = ({ c }: { c: string }) => <meshStandardMaterial color={c} roughness={0.78} />;
 /** Pose targets. Every joint eases towards its target, so moods blend and never snap. */
@@ -13,6 +14,7 @@ function pose(m: Mood, t: number, s: number) {
   if (m === 'think') { p.hz = 0.24; p.hx = -0.12; p.hy = 0.22 + Math.sin(s * 1.6) * 0.1; p.armL = -2.05; p.eye = 0.82; }
   if (m === 'cheer') { const b = Math.abs(Math.sin(s * 7)) * Math.max(0, 1 - s / 1.7); p.y = b * 0.34; p.squash = 1 + (b - 0.4) * 0.12; p.armR = 2.55; p.armL = -2.55; p.eye = 0.55; p.spin = Math.min(1, s / 0.9); }
   if (m === 'worry') { p.hz = -0.1; p.hx = 0.16; p.armR = 0.15; p.armL = -0.15; p.eye = 0.86; }
+  if (m === 'point') { const a = Math.min(2.2, Math.atan2(Math.abs(aim.x), aim.y)), swing = Math.sin(s * 5) * 0.07; if (aim.x >= 0) p.armR = a + swing; else p.armL = -a - swing; p.hz = aim.x >= 0 ? -0.08 : 0.08; p.eye = 0.9; }
   return p;
 }
 function Model({ onLost }: { onLost: () => void }) {
@@ -25,11 +27,11 @@ function Model({ onLost }: { onLost: () => void }) {
     addEventListener('pointermove', move, { passive: true }); let last = performance.now(), t = 0, since = 0, mood: Mood = 'idle', blink = 2.5;
     const id = setInterval(() => {
       const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now; if (document.hidden || !root.current || !head.current || !eyes.current || !armR.current || !armL.current) return;
-      t += dt; since += dt; if (getMood() !== mood) { mood = getMood(); since = 0; } const p = pose(mood, t, since), k = 1 - Math.exp(-dt * 11), to = (v: number, w: number) => v + (w - v) * k, h = head.current.rotation, still = mood === 'think' ? 0.2 : 1;
+      t += dt; since += dt; if (getMood() !== mood) { mood = getMood(); since = 0; } const p = pose(mood, t, since), k = 1 - Math.exp(-dt * 11), to = (v: number, w: number) => v + (w - v) * k, h = head.current.rotation, still = mood === 'think' ? 0.2 : 1; if (mood === 'point') { const d = Math.hypot(aim.x, aim.y) || 1; look.x = aim.x / d; look.y = aim.y / d; }
       root.current.position.y = to(root.current.position.y, p.y); root.current.scale.y = to(root.current.scale.y, p.squash); root.current.rotation.y = mood === 'cheer' ? (1 - (1 - p.spin) ** 3) * Math.PI * 2 - 0.12 : -0.12;
       h.x = to(h.x, p.hx + look.y * 0.22 * still); h.y = to(h.y, p.hy + look.x * 0.45 * still); h.z = to(h.z, p.hz); armR.current.rotation.z = to(armR.current.rotation.z, p.armR); armL.current.rotation.z = to(armL.current.rotation.z, p.armL);
       blink -= dt; if (blink < 0) blink = 2.4 + Math.random() * 3.2; eyes.current.scale.y = blink < 0.13 ? 0.12 : to(Math.max(0.2, eyes.current.scale.y), p.eye); eyes.current.position.x = to(eyes.current.position.x, look.x * 0.07); eyes.current.position.y = to(eyes.current.position.y, mood === 'think' ? 0.08 : -look.y * 0.04);
-      if (mouth.current) mouth.current.scale.y = to(mouth.current.scale.y, mood === 'worry' ? 0.12 : mood === 'cheer' ? 1.35 : 1);
+      if (mouth.current) mouth.current.scale.y = to(mouth.current.scale.y, isTalking() ? 0.5 + Math.abs(Math.sin(t * 9) + Math.sin(t * 13.7) * 0.6) * 1.3 : mood === 'worry' ? 0.12 : mood === 'cheer' ? 1.35 : 1);
       if (prop.current) prop.current.rotation.y += dt * (mood === 'cheer' ? 22 : 5); if (shade.current) { const s = 1 - root.current.position.y * 0.9; shade.current.scale.set(s, s * 0.34, 1); }
       invalidate();
     }, 1000 / 30);

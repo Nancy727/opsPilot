@@ -35,3 +35,22 @@ test('Pilot Buddy stays out of the way on a phone @public', async ({ page }) => 
   await ask(page, 'where is the demo'); await expect(page).toHaveURL(/demo/); await expect(page.getByLabel('Ask Pilot Buddy')).toBeHidden(); await rings(page, 'demo-controls'); await expect(buddy(page)).toContainText('Press Play'); await shot(page, 'buddy-phone'); await page.setViewportSize({ width: 320, height: 568 }); await open(page); expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); await axe(page, 'buddy phone'); await shot(page, 'buddy-320');
 });
 test('Pilot Buddy respects a device set to reduced motion @public', async ({ page }) => { await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/demo'); const b = page.getByRole('button', { name: 'Talk to Pilot Buddy' }); await expect(b).toHaveAttribute('data-renderer', 'svg'); await ask(page, 'dark mode'); await rings(page, 'theme-toggle'); });
+/** Records what would be spoken. Test browsers have no installed voices. */
+const fakeVoice = (p: Page, local = true) => p.addInitScript((localService) => {
+  const w = window as any; w.__said = []; w.SpeechSynthesisUtterance = class { constructor(public text: string) {} }; let t: any, cur: any;
+  Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [{ name: 'Test Aria', lang: 'en-US', localService }], speak: (u: any) => { cur = u; w.__said.push(u.text); setTimeout(() => u.onstart?.()); t = setTimeout(() => u.onend?.(), 1200); }, cancel: () => { clearTimeout(t); cur?.onend?.(); cur = null; } } });
+}, local);
+const said = (p: Page) => p.evaluate(() => (window as any).__said as string[]), at = async (p: Page) => (await p.locator('.buddy-launch').boundingBox())!;
+const overlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+test('Pilot Buddy flies to the control, points, speaks and returns @public', async ({ page }) => {
+  await fakeVoice(page); await page.goto('/'); await open(page); const home = await at(page); expect(await said(page)).toEqual([]);
+  await ask(page, 'where is dark mode?'); const l = page.locator('.buddy-launch'); await page.waitForTimeout(900); await shot(page, 'fly-1'); await expect(l).toHaveAttribute('data-arrived', 'true'); await expect(page.getByText('Here it is!')).toBeVisible(); await page.waitForTimeout(500); await shot(page, 'fly-2');
+  const there = await at(page), button = (await page.locator('#theme-toggle').boundingBox())!; expect(Math.hypot(there.x - home.x, there.y - home.y)).toBeGreaterThan(300); expect(Math.hypot(there.x + there.width / 2 - button.x - button.width / 2, there.y + there.height / 2 - button.y - button.height / 2)).toBeLessThan(170); expect(overlap(there, button)).toBeLessThan(button.width * button.height * 0.15);
+  expect(overlap(there, (await page.getByRole('link', { name: 'Sign in' }).boundingBox())!)).toBe(0);
+  await page.locator('#theme-toggle').click(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark'); await expect.poll(() => said(page)).toEqual(['It’s the sun or moon button up here.']); await shot(page, 'fly-3');
+  await expect(ring(page)).toHaveCount(0, { timeout: 16_000 }); await expect.poll(async () => { const b = await at(page); return Math.round(Math.hypot(b.x - home.x, b.y - home.y)); }).toBeLessThan(2); await expect(l).not.toHaveAttribute('data-away');
+  await page.getByRole('button', { name: 'Mute voice' }).click(); await ask(page, 'hello'); await expect(page.getByRole('log')).toContainText(/What are we working on|Need a hand/); await page.waitForTimeout(300); expect(await said(page)).toHaveLength(1); await axe(page, 'voice muted');
+});
+test('Pilot Buddy never uses an online voice, and flies on a phone @public', async ({ page }) => {
+  await fakeVoice(page, false); await page.setViewportSize({ width: 390, height: 844 }); await page.goto('/demo'); await ask(page, 'where is dark mode?'); await expect(page.locator('.buddy-launch')).toHaveAttribute('data-arrived', 'true'); await page.waitForTimeout(400); await shot(page, 'fly-phone'); const b = await at(page); expect(b.y).toBeLessThan(260); expect(b.x + b.width).toBeLessThanOrEqual(390); expect(await said(page)).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

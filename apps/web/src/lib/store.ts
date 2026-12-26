@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 /** Session token: this tab only. Preferences: this browser only. Private API data is never persisted. */
-export interface Prefs { theme: 'system' | 'light' | 'dark'; density: 'comfortable' | 'compact'; utc: boolean; buddy: 'on' | 'quiet' | 'small'; view: 'board' | 'list' }
-const D: Prefs = { theme: 'system', density: 'comfortable', utc: false, buddy: 'on', view: 'board' };
+export interface Prefs { theme: 'system' | 'light' | 'dark'; density: 'comfortable' | 'compact'; utc: boolean; buddy: 'on' | 'quiet' | 'small'; voice: boolean; view: 'board' | 'list' }
+const D: Prefs = { theme: 'system', density: 'comfortable', utc: false, buddy: 'on', voice: true, view: 'board' };
 function store<T>(init: T) { let v = init; const s = new Set<() => void>(); return { get: () => v, set: (n: T) => { v = n; s.forEach((f) => f()); }, sub: (f: () => void) => { s.add(f); return () => { s.delete(f); }; } }; }
 const read = (k: Storage | null, key: string) => { try { return k?.getItem(key) ?? null; } catch { return null; } };
 const ss = () => { try { return window.sessionStorage; } catch { return null; } }, ls = () => { try { return window.localStorage; } catch { return null; } };
