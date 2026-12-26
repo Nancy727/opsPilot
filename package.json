@@ -15,5 +15,19 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "dev": "pnpm db:local && pnpm --parallel --filter api --filter web run dev",
+    "build": "pnpm openapi && pnpm --filter api run build && pnpm --filter web run build",
+    "lint": "eslint .",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "vitest run",
+    "test:integration": "pnpm --filter api run test",
+    "test:e2e": "pnpm --filter web run build && pnpm --filter tests run e2e",
+    "db:local": "pnpm --filter api run db:local",
+    "db:reset": "node scripts/reset.mjs",
+    "seed:demo": "node scripts/seed.mjs",
+    "openapi": "pnpm --filter @opspilot/contracts run openapi",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:integration && pnpm build && node scripts/check-bundle.mjs"
   }
 }

@@ -7,7 +7,7 @@ const bad = (code: string, message: string): UrlResult => ({ ok: false, code, me
 
 export function validateHealthUrl(raw: string, suffixes: readonly string[] = DEFAULT_HOST_SUFFIXES): UrlResult {
   if (raw.length > 512) return bad('url_too_long', 'Use a URL shorter than 512 characters.');
-  // eslint-disable-next-line no-control-regex
+   
   if (/[^\x21-\x7e]/.test(raw) || raw.includes('\\')) return bad('url_characters', 'Remove spaces, backslashes and non-ASCII characters.');
   const m = /^https:\/\/([^/?#]*)([^?#]*)(.*)$/i.exec(raw);
   if (!m) return bad('url_scheme', 'Enter a full HTTPS URL, such as https://my-app.onrender.com/health.');

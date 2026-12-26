@@ -92,7 +92,7 @@ describe('monitoring', () => {
     expect((await h.call(t, 'GET', `/monitors/${m.id}`)).data.status).toBe('healthy');
   });
   it('A07 duplicate cron, stale leases and gaps cannot corrupt history', async () => {
-    const h = await harness(), t = await h.login(), m = await h.monitor(t); let end = await h.play(m, [500]); const last = end - 5 * MINUTE; await h.tick(last); await h.tick(last); expect(await count("SELECT COUNT(*) AS n FROM checks WHERE monitor_id=? AND kind='scheduled'", m.id)).toBe(1);
+    const h = await harness(), t = await h.login(), m = await h.monitor(t); const end = await h.play(m, [500]); const last = end - 5 * MINUTE; await h.tick(last); await h.tick(last); expect(await count("SELECT COUNT(*) AS n FROM checks WHERE monitor_id=? AND kind='scheduled'", m.id)).toBe(1);
     h.w.time = end + 500; const c = ctx(h), p = await probe(h.w.deps(), { url: `https://${m.host}/`, expected: 0, marker: null }), lease = (await claim(c, m.id, end))!; expect(await claim(c, m.id, end)).toBeNull();
     expect(await recordScheduled(c, m.id, end, 'other', p, [{ from: 0, minutes: 5 }])).toBe('duplicate'); expect(await count("SELECT COUNT(*) AS n FROM checks WHERE monitor_id=? AND kind='scheduled'", m.id)).toBe(1);
     const both = await Promise.all([recordScheduled(c, m.id, end, lease, p, [{ from: 0, minutes: 5 }]), recordScheduled(c, m.id, end, lease, p, [{ from: 0, minutes: 5 }])]); expect(both.filter((x) => x === 'recorded')).toHaveLength(1); expect(await count('SELECT COUNT(*) AS n FROM incidents')).toBe(1);

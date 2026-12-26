@@ -14,7 +14,7 @@ export function terms(text: string): string[] {
 export function safeMarkdown(s: string): string {
   return s.replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?(?:-->|$)/g, '').replace(/<(script|style|iframe|object|embed|svg)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, '').replace(/<\/?[a-z][^>]*>/gi, '')
     .replace(/\]\(\s*(?:javascript|data|vbscript):[^)]*\)/gi, '](#)')
-    // eslint-disable-next-line no-control-regex
+     
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u202a-\u202e\u2066-\u2069]/g, '').trim();
 }
 export function chunk(body: string): string[] {

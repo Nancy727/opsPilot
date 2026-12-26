@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/manrope';
+@import '@opspilot/ui/tokens.css';
+@source '../../../packages/ui/src';
+@theme {
+  --font-sans: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-base: 1rem; --text-xl: 1.25rem; --text-2xl: 1.75rem; --text-4xl: 2.5rem; --text-6xl: 4rem;
+  --radius-card: 20px; --radius-control: 12px;
+  --breakpoint-sm: 640px; --breakpoint-md: 768px; --breakpoint-lg: 1024px; --breakpoint-xl: 1280px; --breakpoint-2xl: 1680px;
+}
+@theme inline {
+  --color-page: var(--page); --color-paper: var(--paper); --color-ink: var(--ink); --color-ink-2: var(--ink-2); --color-accent: var(--accent); --color-on-accent: var(--on-accent); --color-accent-hover: var(--accent-hover); --color-divider: var(--divider); --color-control: var(--control);
+  --color-critical: var(--critical); --color-warning: var(--warning); --color-healthy: var(--healthy); --color-critical-bg: var(--critical-bg); --color-warning-bg: var(--warning-bg); --color-healthy-bg: var(--healthy-bg); --color-muted-bg: var(--muted-bg);
+}
+@layer base {
+  html { background: var(--page); color: var(--ink); font-family: var(--font-sans); line-height: 1.5; -webkit-text-size-adjust: 100%; }
+  body { min-height: 100dvh; }
+  h1, h2, h3 { line-height: 1.2; text-wrap: balance; letter-spacing: -0.01em; }
+  a { color: var(--accent); text-underline-offset: 3px; text-decoration: underline; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  button, summary, select, [role='button'] { cursor: pointer; }
+  code, pre, .log { font-family: var(--font-mono); font-size: 0.875rem; }
+  * { overflow-wrap: anywhere; }
+  /* A single implicit column would grow to its longest unbroken text. */
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  table { font-variant-numeric: tabular-nums; }
+  th { overflow-wrap: normal; }
+}
+@layer components {
+  .card-link:hover { box-shadow: var(--shadow); }
+  .masonry { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 768px) { .masonry { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1280px) { .masonry { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1680px) { .masonry { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .masonry[data-measured] { grid-auto-rows: 4px; row-gap: 0; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .data-table th, .data-table td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--divider); vertical-align: top; }
+  .data-table th { font-weight: 600; color: var(--ink-2); }
+  [data-density='compact'] .data-table th, [data-density='compact'] .data-table td { padding-block: 4px; }
+  [data-density='compact'] .masonry > * > * { padding: 14px; }
+  .drawer { position: fixed; inset: 0 0 0 auto; width: min(460px, 100vw); overflow-y: auto; background: var(--paper); padding: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .overlay { position: fixed; inset: 0; background: rgb(10 18 14 / 0.5); }
+  .modal { position: fixed; top: 50%; left: 50%; translate: -50% -50%; width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; border-radius: 20px; background: var(--paper); padding: 24px; }
+  .loglines { counter-reset: l; }
+  .loglines > div { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); }
+  .loglines > div > a { color: var(--ink-2); user-select: none; text-decoration: none; }
+  .loglines > div[data-hit] { background: var(--warning-bg); }
+  .loglines > div:target { outline: 2px solid var(--focus); }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+[data-motion='reduced'] * { transition: none !important; }
+@media print {
+  .no-print, nav, header.app-bar, .skip { display: none !important; }
+  html { background: #fff; color: #000; font-size: 11pt; }
+  .rounded-card { padding: 0; border-radius: 0; box-shadow: none; }
+  pre, .log, li, p, td { white-space: pre-wrap; overflow-wrap: anywhere; }
+  li, tr { break-inside: avoid; } h2 { break-after: avoid; }
+  main { padding: 0 !important; margin: 0 !important; }
+}

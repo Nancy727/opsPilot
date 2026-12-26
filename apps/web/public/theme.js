@@ -1,0 +1,1 @@
+try { var p = JSON.parse(localStorage.getItem('opspilot-ui') || '{}'); if (p.theme === 'light' || p.theme === 'dark') document.documentElement.dataset.theme = p.theme; } catch { /* storage is optional */ }
