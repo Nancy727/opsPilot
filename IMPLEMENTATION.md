@@ -71,7 +71,7 @@ M1 to M6 meet their gates locally. M7 is incomplete until the pending items belo
 
 1. **Live validation.** Sign-in, probes, cron, alerts, GitHub Apps and Workers AI need real accounts. Follow `docs/DEPLOYMENT.md`.
 2. **CPU time on Workers Free.** The 10 ms limit is unmeasured. Staging starts with one monitor for this reason. Large account exports are the most likely request to exceed it.
-3. **Firefox and WebKit.** They were not available where this was built. `ALL_BROWSERS=1` and the CI workflow include them.
+3. **Firefox and WebKit.** They were not available where this was built. `ALL_BROWSERS=1` and the CI workflow run the signed-out tests in both. Signed-in tests run only in Chromium: Firefox lacks phone emulation, and WebKit refuses the sign-in cookie over local HTTP.
 4. **Assistive technology.** Keyboard paths are tested. No one has used a screen reader on it yet.
 5. **Usability test** with five consenting developers. See `docs/USABILITY.md`.
 6. **Independent security review.**
