@@ -22,7 +22,7 @@ export async function tick(env: Env, deps: Deps, scheduledTime: number) {
   // A late invocation would mislabel a sample, so very old slots stay missing.
   if (bucket !== undefined && ok.probes && now - slot < 4 * MINUTE) {
     await run(c.db, 'INSERT INTO scheduler_health (bucket,started_at,last_slot) VALUES (?,?,?) ON CONFLICT (bucket) DO UPDATE SET started_at=excluded.started_at, last_slot=excluded.last_slot', bucket, now, slot);
-    const due = await all<MonitorRow>(c.db, 'SELECT * FROM monitors WHERE bucket=? AND paused=0 AND activated_at<=? AND verified_until>? AND (suspended_until IS NULL OR suspended_until<=?) ORDER BY id LIMIT 10', bucket, slot + MINUTE, now, now);
+    const due = await all<MonitorRow>(c.db, 'SELECT * FROM monitors WHERE bucket=? AND paused=0 AND activated_at<? AND verified_until>? AND (suspended_until IS NULL OR suspended_until<=?) ORDER BY id LIMIT 10', bucket, slot, now, now);
     await pool(due, 3, async (m) => {
       try { const lease = await claim(c, m.id, slot); if (!lease) return; probes++; await recordScheduled({ ...c, now: deps.now() }, m.id, slot, lease, await probe(deps, m), periods); }
       catch (e) { failures++; console.error(JSON.stringify({ event: 'probe_error', name: (e as Error).name })); }
@@ -47,7 +47,7 @@ export async function reverify(c: Ctx) {
     if (m.token_hash && (await checkProof(c.deps, m.host, m.token_hash)).ok) await run(c.db, 'UPDATE monitors SET verified_until=? WHERE id=? AND host=?', c.now + 7 * DAY, m.id, m.host);
 }
 export async function dayStats(c: Ctx, m: Pick<MonitorRow, 'id' | 'bucket' | 'activated_at' | 'latency_budget_ms'>, day: number, to: number, periods: Cadence[]) {
-  const from = Math.max(day, m.activated_at ?? to);
+  const from = Math.max(day, (m.activated_at ?? to) + 1);
   const rows = await all<{ slot: number; result: string; latency_ms: number | null; streak_bad: number }>(c.db, "SELECT slot, result, latency_ms, streak_bad FROM checks WHERE monitor_id=? AND slot>=? AND slot<? AND kind='scheduled'", m.id, day, to);
   const excl = await exclusions(c, m.id, day, to), slots = new Set(m.bucket === null ? [] : expectedSlots(from, to, m.bucket, excl, periods));
   const kept = rows.filter((r) => slots.has(r.slot)), okRows = kept.filter((r) => r.result === 'ok'), known = kept.filter((r) => r.result === 'ok' || r.result === 'fail');

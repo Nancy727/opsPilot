@@ -31,7 +31,7 @@ export async function recordScheduled(c: Ctx, monitorId: string, slot: number, l
     const base = baseline(p.result === 'ok' ? await history(c, m.id, slot) : []), anomalous = p.result === 'ok' && !inMaint && isAnomalous(p.latencyMs!, base);
     const checkId = newId(), before = toState(m, inc);
     const reason = anomalous ? `HTTP ${p.code} in ${p.latencyMs} ms, above the ${Math.round(base.threshold)} ms threshold.` : p.reason;
-    let next = { ...before, lastSlot: slot }, events: DomainEvent[] = [];
+    let next: MonitorState = { ...before, lastSlot: slot }, events: DomainEvent[] = [];
     if (!inMaint) {
       const r = reduce(m.needs_rebaseline ? rebaseline(before, true) : before, { slot, outcome: p.result, anomalous, gap: hasGap(m.last_slot, slot, periods), reason });
       if (!r.accepted) return 'stale';

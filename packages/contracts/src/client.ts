@@ -19,7 +19,7 @@ export function createClient(o: ClientOptions) {
     if (def.body) headers['content-type'] = 'application/json';
     if (def.idempotent) headers['idempotency-key'] = a.idempotencyKey ?? crypto.randomUUID();
     let res: Response;
-    try { res = await (o.fetch ?? fetch)(url, { method, headers, body: def.body ? JSON.stringify(a.body ?? {}) : null, signal: a.signal ?? null, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' }); }
+    try { res = await (o.fetch ?? fetch)(url, { method, headers, body: def.body ? JSON.stringify(a.body ?? {}) : null, signal: a.signal ?? null, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' } as RequestInit); }
     catch (e) { if ((e as Error).name === 'AbortError') throw e; throw new ApiError(0, 'network', 'The API could not be reached. Check your connection and try again.'); }
     if (res.status === 204) return { data: null as Res<K>, nextCursor: null, serverTime: null };
     const json: unknown = await res.json().catch(() => null);

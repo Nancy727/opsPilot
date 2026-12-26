@@ -1,0 +1,20 @@
+{
+  // Production and staging. Replace the placeholder origins and database IDs before deploying.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "opspilot-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": false },
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "opspilot", "database_id": "REPLACE_WITH_PRODUCTION_ID", "migrations_dir": "migrations" }],
+  "vars": { "ENVIRONMENT": "production", "APP_ORIGIN": "https://REPLACE.onrender.com", "API_ORIGIN": "https://REPLACE.workers.dev", "MONITOR_CAP": "10", "AI_ENABLED": "false", "ACTIONS_ENABLED": "false", "ALLOWED_HOST_SUFFIXES": "vercel.app,onrender.com,netlify.app", "RETRY_ALLOWLIST": "[]" },
+  "env": {
+    "staging": {
+      "name": "opspilot-api-staging",
+      "triggers": { "crons": ["* * * * *"] },
+      "d1_databases": [{ "binding": "DB", "database_name": "opspilot-staging", "database_id": "REPLACE_WITH_STAGING_ID", "migrations_dir": "migrations" }],
+      "vars": { "ENVIRONMENT": "staging", "APP_ORIGIN": "https://REPLACE-staging.onrender.com", "API_ORIGIN": "https://REPLACE-staging.workers.dev", "MONITOR_CAP": "1", "AI_ENABLED": "false", "ACTIONS_ENABLED": "false", "ALLOWED_HOST_SUFFIXES": "vercel.app,onrender.com,netlify.app", "RETRY_ALLOWLIST": "[]" }
+    }
+  }
+}
