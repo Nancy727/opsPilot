@@ -3,7 +3,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "opspilot-api",
   "main": "src/index.ts",
-  "compatibility_date": "2026-12-01",
+  "compatibility_date": "2026-12-01", "send_metrics": false,
   "workers_dev": true,
   "observability": { "enabled": false },
   "triggers": { "crons": ["* * * * *"] },

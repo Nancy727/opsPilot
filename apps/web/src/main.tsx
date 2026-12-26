@@ -8,7 +8,7 @@ import { queryClient } from './lib/api';
 import { applyPrefs } from './lib/store';
 import './styles.css';
 applyPrefs();
-const page = <T extends Record<string, unknown>>(load: () => Promise<T>, name: keyof T, props: object = {}) => { const C = lazy(async () => ({ default: (await load())[name] as ComponentType })); return <Suspense fallback={<Skeleton height={420} />}><C {...props} /></Suspense>; };
+const page = <T extends Record<string, unknown>>(load: () => Promise<T>, name: keyof T, props: object = {}) => { const C = lazy(async () => ({ default: (await load())[name] as ComponentType })); return <Suspense fallback={<div className="min-h-dvh pt-6"><Skeleton height={420} /></div>}><C {...props} /></Suspense>; };
 const pub = () => import('./pages/public'), mon = () => import('./pages/monitors'), inc = () => import('./pages/incidents'), ws = () => import('./pages/workspace');
 function Crash() { const e = useRouteError() as Error | undefined; const stale = /dynamically imported module|Importing a module/i.test(e?.message ?? ''); return <main className="mx-auto max-w-xl p-8"><h1 className="mb-3 text-2xl font-bold">{stale ? 'A new version is available' : 'This page could not be shown'}</h1><p className="mb-5 text-ink-2">{stale ? 'Reload to use it.' : 'Your data is unchanged. Reload to try again.'}</p><button type="button" className="min-h-11 rounded-control bg-accent px-4 font-semibold text-on-accent" onClick={() => location.reload()}>Reload</button></main>; }
 const router = createBrowserRouter([

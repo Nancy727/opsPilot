@@ -1,0 +1,61 @@
+{
+  "environment": {
+    "network": "about 9 Mbit/s down, 170 ms round trip",
+    "cpuSlowdown": 4,
+    "viewport": "390x844",
+    "runs": 5,
+    "note": "Local preview server without compression, headless Chromium, no real network"
+  },
+  "landing": {
+    "medianLcpMs": 1284,
+    "medianCls": 0,
+    "medianContentReadyMs": 1328,
+    "lcp": [
+      1248,
+      1324,
+      1284,
+      1312,
+      1272
+    ],
+    "cls": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "contentReady": [
+      1273,
+      1343,
+      1616,
+      1328,
+      1299
+    ]
+  },
+  "dashboard": {
+    "medianLcpMs": 1320,
+    "medianCls": 0,
+    "medianContentReadyMs": 1756,
+    "lcp": [
+      1300,
+      1508,
+      1320,
+      1356,
+      1280
+    ],
+    "cls": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "contentReady": [
+      1756,
+      1866,
+      1339,
+      1756,
+      1311
+    ]
+  }
+}

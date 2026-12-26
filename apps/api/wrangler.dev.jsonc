@@ -1,6 +1,6 @@
 {
   // Local fixtures only. This entry point refuses to run unless ENVIRONMENT is "local".
-  "name": "opspilot-local", "main": "dev/index.ts", "compatibility_date": "2026-12-01", "dev": { "port": 8787 },
+  "name": "opspilot-local", "main": "dev/index.ts", "compatibility_date": "2026-12-01", "send_metrics": false, "dev": { "port": 8787 },
   "d1_databases": [{ "binding": "DB", "database_name": "opspilot-local", "database_id": "local", "migrations_dir": "migrations" }],
   "vars": { "ENVIRONMENT": "local", "APP_ORIGIN": "http://localhost:5173", "API_ORIGIN": "http://localhost:8787", "MONITOR_CAP": "10" }
 }

@@ -1,0 +1,21 @@
+# "pnpm dev" uses fixtures and needs none of these. For a real Worker, set each one with "wrangler secret put NAME --env staging".
+GITHUB_CLIENT_ID=placeholder
+GITHUB_CLIENT_SECRET=placeholder
+# 32 random bytes in base64: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+DATA_ENCRYPTION_KEY=placeholder
+# Optional: evidence from GitHub
+GITHUB_APP_ID=
+GITHUB_APP_SLUG=
+GITHUB_APP_CLIENT_ID=
+GITHUB_APP_CLIENT_SECRET=
+GITHUB_APP_PRIVATE_KEY=
+GITHUB_WEBHOOK_SECRET=
+# Optional: approved retries through a separate app
+GITHUB_RETRY_APP_ID=
+GITHUB_RETRY_APP_SLUG=
+GITHUB_RETRY_APP_CLIENT_ID=
+GITHUB_RETRY_APP_CLIENT_SECRET=
+GITHUB_RETRY_APP_PRIVATE_KEY=
+# Optional: Telegram alerts
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_WEBHOOK_SECRET=

@@ -1,0 +1,107 @@
+{
+  "data": "synthetic",
+  "seeds": 5,
+  "test_days_per_series": 7,
+  "by_shape": {
+    "steady": {
+      "rule": {
+        "precision": 1.0,
+        "recall": 0.546,
+        "f1": 0.706,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 2.0,
+        "episodes": 38,
+        "episodes_caught": 19
+      },
+      "isolation_forest": {
+        "precision": 0.998,
+        "recall": 0.946,
+        "f1": 0.971,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 2.0,
+        "episodes": 38,
+        "episodes_caught": 36
+      }
+    },
+    "daily": {
+      "rule": {
+        "precision": 1.0,
+        "recall": 0.617,
+        "f1": 0.763,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 2.0,
+        "episodes": 38,
+        "episodes_caught": 25
+      },
+      "isolation_forest": {
+        "precision": 0.985,
+        "recall": 0.701,
+        "f1": 0.819,
+        "false_alarms_per_day": 0.029,
+        "median_delay_checks": 2.0,
+        "episodes": 38,
+        "episodes_caught": 28
+      }
+    },
+    "noisy": {
+      "rule": {
+        "precision": 1.0,
+        "recall": 0.472,
+        "f1": 0.641,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 2.0,
+        "episodes": 38,
+        "episodes_caught": 24
+      },
+      "isolation_forest": {
+        "precision": 1.0,
+        "recall": 0.454,
+        "f1": 0.624,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 2.0,
+        "episodes": 38,
+        "episodes_caught": 22
+      }
+    },
+    "cold": {
+      "rule": {
+        "precision": 0.997,
+        "recall": 0.648,
+        "f1": 0.785,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 2.0,
+        "episodes": 37,
+        "episodes_caught": 29
+      },
+      "isolation_forest": {
+        "precision": 0.994,
+        "recall": 0.306,
+        "f1": 0.468,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 2.0,
+        "episodes": 37,
+        "episodes_caught": 16
+      }
+    }
+  },
+  "total": {
+    "rule": {
+      "precision": 0.999,
+      "recall": 0.572,
+      "f1": 0.727,
+      "false_alarms_per_day": 0.0,
+      "median_delay_checks": 2.0,
+      "episodes": 151,
+      "episodes_caught": 97
+    },
+    "isolation_forest": {
+      "precision": 0.994,
+      "recall": 0.598,
+      "f1": 0.747,
+      "false_alarms_per_day": 0.007,
+      "median_delay_checks": 2.0,
+      "episodes": 151,
+      "episodes_caught": 102
+    }
+  }
+}

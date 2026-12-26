@@ -1,0 +1,29 @@
+# Free static site. Replace the API origin in both places before the first deploy.
+services:
+  - type: web
+    name: opspilot-web
+    runtime: static
+    buildCommand: npm install --global pnpm@10.28.0 && pnpm install --frozen-lockfile && pnpm --filter web build
+    staticPublishPath: apps/web/dist
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: CI_DEPLOY
+        value: "1"
+      - key: VITE_API_ORIGIN
+        value: https://REPLACE.workers.dev
+      - key: VITE_APP_ORIGIN
+        value: https://REPLACE.onrender.com
+    routes:
+      # Render serves real files first, so this only catches application paths.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - { path: /*, name: Content-Security-Policy, value: "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://REPLACE.workers.dev; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" }
+      - { path: /*, name: Referrer-Policy, value: no-referrer }
+      - { path: /*, name: X-Content-Type-Options, value: nosniff }
+      - { path: /*, name: X-Frame-Options, value: DENY }
+      - { path: /*, name: Permissions-Policy, value: "camera=(), microphone=(), geolocation=()" }
+      - { path: /*, name: Cache-Control, value: "no-cache" }
+      - { path: /assets/*, name: Cache-Control, value: "public, max-age=31536000, immutable" }

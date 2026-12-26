@@ -1,0 +1,26 @@
+{
+  "data": "synthetic, labelled by hand",
+  "queries": 26,
+  "answerable": 20,
+  "noAnswer": 6,
+  "recallAt3": 0.95,
+  "falseMatchQueries": 1,
+  "irrelevantResultsOnAnswerable": 6,
+  "failures": [
+    {
+      "query": "my instance keeps falling asleep",
+      "want": "cold",
+      "got": [],
+      "ok": false
+    },
+    {
+      "query": "restart",
+      "want": null,
+      "got": [
+        "migrate",
+        "queue"
+      ],
+      "ok": false
+    }
+  ]
+}
