@@ -110,6 +110,7 @@ export const routes = {
   'DELETE /copilot/:id': del('Delete a conversation'),
   'POST /hooks/connector': { auth: 'webhook', summary: 'Local connector batch', status: 200, response: v.pushReply },
   'POST /hooks/grafana': { auth: 'webhook', summary: 'Grafana alert webhook', status: 202, response: null },
+  'POST /public/explain': { auth: 'public', summary: 'Explain one pasted failure. Nothing is stored', status: 200, body: z.strictObject({ text: z.string().min(10).max(8000) }), response: v.explanation },
   'GET /public/status/:slug': { auth: 'public', summary: 'Published status projection', status: 200, response: s.publicStatus },
 } as const satisfies Record<string, RouteDef>;
 

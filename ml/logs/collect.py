@@ -153,7 +153,7 @@ def run(i):
         for f, t in c["files"].items(): (d / f).parent.mkdir(parents=True, exist_ok=True); (d / f).write_text(t)
         cmd = c["cmd"].replace("PIP ", f"{sys.executable} -m pip --disable-pip-version-check ").replace("VITEST", os.environ.get("VITEST", "vitest")).replace("NOBODY", "setpriv --reuid=65534 --clear-groups")
         p = subprocess.run(["bash", "-c", cmd], cwd=d, env={**os.environ, "NO_COLOR": "1", "FORCE_COLOR": "0", "TERM": "dumb", "CARGO_TARGET_DIR": str(d / "t"), **c["env"]}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=100, text=True, errors="replace")
-        out = p.stdout.replace(str(d), "/workspace/app"); missing = re.search(r"^bash: line 1: (\w+): command not found$", out, re.M)
+        out = re.sub(r"^Picked up _?JAVA_\w*OPTIONS.*\n", "", p.stdout.replace(str(d), "/workspace/app"), flags=re.M); missing = re.search(r"^bash: line 1: (\w+): command not found$", out, re.M)
         if p.returncode == 0 or missing or len(out.strip()) < 15: return dict(skip=f"{c['tool']}: {cmd[:60]} -> {p.returncode} {out[-90:]!r}")
         return dict(scenario=c["scenario"], label=c["label"], tool=c["tool"], text=out[-6000:])
     except subprocess.TimeoutExpired: return dict(skip=f"{c['tool']}: timeout {c['cmd'][:60]}")

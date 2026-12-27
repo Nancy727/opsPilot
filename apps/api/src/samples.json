@@ -1,0 +1,102 @@
+[
+ {
+  "id": "db-pool",
+  "title": "Postgres connection pool exhausted",
+  "text": "Symptoms: requests hang and then return errors, logs show remaining connection slots are reserved or QueuePool limit reached. Cause is usually a code path that never releases its client. Fix: wrap every query in a finally block that releases the client, set the pool maximum to 10, and restart the api service. Confirm with select count(*) from pg_stat_activity."
+ },
+ {
+  "id": "disk-full",
+  "title": "Volume out of space on the build agent",
+  "text": "Symptoms: No space left on device while writing layers or artifacts. Fix: run docker system prune on the agent, remove workspaces older than seven days, and raise the log rotation limit. Check df -h before and after."
+ },
+ {
+  "id": "tls-expiry",
+  "title": "Renew the TLS certificate",
+  "text": "Browsers show a security warning and clients report certificate has expired. Certbot renews every sixty days from a cron entry. Run certbot renew, reload nginx, and check the expiry date with openssl s_client."
+ },
+ {
+  "id": "secret-rotation",
+  "title": "Rotate the payment provider key",
+  "text": "Create a new key in the provider dashboard, store it as PAYMENT_API_KEY in the platform settings, deploy, then revoke the old key. Calls return 401 while the two sides do not match."
+ },
+ {
+  "id": "rollback",
+  "title": "Roll back a bad release",
+  "text": "Open the deployments page, choose the last healthy version and press promote. Do not run database migrations backwards. Announce it in the release channel and freeze merges until the cause is known."
+ },
+ {
+  "id": "oom-worker",
+  "title": "Worker killed for using too much memory",
+  "text": "The queue worker exits with code 137 when an import file is large because the whole file is read at once. Stream the file line by line, or lower WORKER_CONCURRENCY to 2. The container limit is 512 MB."
+ },
+ {
+  "id": "cold-start",
+  "title": "First request is slow after idle",
+  "text": "The free host puts the service to sleep after fifteen minutes. The first visitor waits up to a minute. A scheduled ping keeps it awake, or move the health endpoint to a plan without sleeping."
+ },
+ {
+  "id": "cors",
+  "title": "Frontend cannot call the API",
+  "text": "The browser console shows blocked by CORS policy. Add the exact site origin to ALLOWED_ORIGINS on the API and redeploy. Never use a star together with cookies."
+ },
+ {
+  "id": "npm-lock",
+  "title": "Install step fails in CI",
+  "text": "npm ci stops when package.json and package-lock.json disagree. Run npm install locally, commit the lockfile, and push again. Do not delete the lockfile."
+ },
+ {
+  "id": "flaky-e2e",
+  "title": "Browser tests fail at random",
+  "text": "The checkout test clicks before the button is ready. Wait for the total to appear instead of sleeping. Retry is allowed once. Quarantine a test that fails three times in a week."
+ },
+ {
+  "id": "dns",
+  "title": "Domain does not resolve after a move",
+  "text": "After changing name servers, records take up to a day to spread. Lower the TTL a day before. Check with dig from two networks and keep the old zone until traffic stops."
+ },
+ {
+  "id": "queue-backlog",
+  "title": "Messages pile up in the queue",
+  "text": "Consumers are slower than producers. Look at the age of the oldest message, scale consumers from two to six, and pause the nightly report job. A poison message is moved to the dead letter queue after five attempts."
+ },
+ {
+  "id": "port-binding",
+  "title": "Deploy finds no open port",
+  "text": "The platform waits for the process to listen. Listen on 0.0.0.0 and use the PORT variable. Listening on localhost passes on a laptop and fails on the host."
+ },
+ {
+  "id": "migrations",
+  "title": "Schema change fails halfway",
+  "text": "Migrations run before the new version starts. If one stops, fix the statement, mark it as not applied, and run it again. Take a snapshot first. Add columns as nullable, fill them, then add the constraint."
+ },
+ {
+  "id": "rate-limit",
+  "title": "Third-party API answers 429",
+  "text": "Our geocoding provider allows ten calls a second. Cache results for a day, add exponential backoff with jitter, and honour Retry-After."
+ },
+ {
+  "id": "backup-restore",
+  "title": "Restore the database from a backup",
+  "text": "Nightly dumps are kept for fourteen days in object storage. Create an empty database, run pg_restore with four jobs, then switch DATABASE_URL. A test restore happens on the first Monday."
+ },
+ {
+  "id": "log-pii",
+  "title": "Customer data found in logs",
+  "text": "Remove the log line, rotate the affected log group, and tell the privacy contact within a day. Use the redaction helper for email addresses and card numbers."
+ },
+ {
+  "id": "redis-evict",
+  "title": "Users are signed out unexpectedly",
+  "text": "Sessions live in Redis. When memory is full the eviction policy removes them. Set maxmemory-policy to noeviction for the session instance and move caches to a separate one."
+ },
+ {
+  "id": "image-pull",
+  "title": "Cluster cannot pull the image",
+  "text": "ImagePullBackOff means the registry refused or the tag does not exist. Check the tag, then renew the registry login secret, which expires every ninety days."
+ },
+ {
+  "id": "webhook-signature",
+  "title": "Webhook deliveries are rejected",
+  "text": "The signature is computed on the raw body. A proxy or body parser that changes the bytes breaks it. Read the raw body first and compare with a constant time check."
+ }
+]

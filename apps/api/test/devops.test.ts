@@ -135,6 +135,18 @@ describe('Search by meaning and the trained models', () => {
     const r = (await h.call(t, 'GET', '/pipelines')).data[0].latest, a = (await h.call(t, 'GET', `/pipeline-runs/${r.id}`)).data.analysis; expect(a.kind).toMatchObject({ label: 'Failing test', sure: true }); expect(a.result.hypotheses.some((x: any) => /runbook/.test(x.text))).toBe(true);
   });
 });
+describe('Public AI page', () => {
+  const post = async (h: any, text: string) => { const r = await h.send(new Request('https://api.test/v1/public/explain', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) })); return { status: r.status, body: (await r.json()) as any }; };
+  const LOG = 'Error: ENOSPC: no space left on device, write key=ghp_' + 'Q7'.repeat(18) + '\n    at save (/app/src/file.js:3:9)';
+  it('answers without an account, stores nothing, hides secrets and limits repeats', async () => {
+    const h = await harness(), r = await post(h, LOG); expect(r.status).toBe(200); expect(r.body.data).toMatchObject({ engine: 'rules', search: 'words', location: { path: 'src/file.js', line: 3 } }); expect(r.body.data.runbooks[0].id).toBe('disk-full'); expect(JSON.stringify(r.body)).not.toContain('Q7Q7'); expect(await count('SELECT COUNT(*) AS n FROM memories')).toBe(0);
+    for (let i = 0; i < 4; i++) await post(h, LOG); expect((await post(h, LOG)).status).toBe(429); expect((await post(await harness(), 'x')).status).toBe(400);
+  });
+  it('uses the model only with valid evidence', async () => {
+    let answer: unknown = { answer: 'The disk is full. Clean up old layers.', evidenceIds: ['log', 'disk-full'] }; const prompts: string[] = [], ai = { AI: { run: async (_m: string, i: any) => { prompts.push(JSON.stringify(i)); return i.text ? { data: i.text.map((t: string) => [/space|storage/i.test(t) ? 1 : 0, 1, ...Array(62).fill(0.01)]) } : { response: JSON.stringify(answer) }; } }, AI_ENABLED: 'true', AI_MODEL: '@cf/x/m', AI_NEURONS_PER_M_INPUT: '1', AI_NEURONS_PER_M_OUTPUT: '1', EMBED_MODEL: 'e-public', EMBED_NEURONS_PER_M: '1' } as never, h = await harness(ai);
+    const a = (await post(h, LOG)).body.data; expect(a).toMatchObject({ engine: 'ai', search: 'meaning', model: 'm' }); expect(a.runbooks.find((x: any) => x.id === 'disk-full').cited).toBe(true); expect(prompts.join()).not.toContain('Q7Q7'); answer = { answer: 'Error 9137 happened.', evidenceIds: ['log'] }; expect((await post(h, LOG)).body.data.engine).toBe('rules');
+  });
+});
 describe('Free allowance', () => {
   it('keeps the dashboard and a connector report inside their row budgets', async () => {
     const { h, t, m } = await github(), k = await connect(h, t, 'agent'); await h.call(t, 'PUT', '/links', { kind: 'jenkins', key: 'shop', monitorId: m.id }); for (let i = 0; i < 9; i++) { h.w.time! += MINUTE; await push(h, k.token, batch(h, { builds: Array.from({ length: 9 }, (_, j) => build(h, i * 9 + j + 1, 'SUCCESS')), containers: Array.from({ length: 10 }, (_, j) => box({ name: `c${j}` })) })); }

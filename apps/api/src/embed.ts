@@ -8,7 +8,7 @@ type Table = 'chunks' | 'memories';
 /** One signed byte per dimension keeps the ranking and makes a vector about 0.5 KB. */
 export function pack(v: readonly number[]): string { const n = Math.sqrt(v.reduce((a, x) => a + x * x, 0)) || 1; let top = 0; for (const x of v) top = Math.max(top, Math.abs(x / n)); let s = ''; for (const x of v) s += String.fromCharCode(Math.round((x / n / (top || 1)) * 127) + 128); return btoa(s); }
 export function cosine(a: string, b: string): number { const x = atob(a), y = atob(b); if (x.length !== y.length) return 0; let s = 0, p = 0, q = 0; for (let i = 0; i < x.length; i++) { const u = x.charCodeAt(i) - 128, v = y.charCodeAt(i) - 128; s += u * v; p += u * u; q += v * v; } return p && q ? s / Math.sqrt(p * q) : 0; }
-async function embed(c: Ctx, texts: string[]): Promise<string[] | null> {
+export async function embed(c: Ctx, texts: string[]): Promise<string[] | null> {
   if (!texts.length) return []; const input = texts.slice(0, BATCH).map((t) => t.slice(0, CHARS)); if (!(await reserveUnits(c, Math.ceil((input.join('').length / 2) * (Number(c.env.EMBED_NEURONS_PER_M) / 1e6))))) return null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {

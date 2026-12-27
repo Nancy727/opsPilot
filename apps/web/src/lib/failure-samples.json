@@ -1,0 +1,18 @@
+[
+ {
+  "name": "Out of memory",
+  "text": "Exception in thread \"main\" java.lang.OutOfMemoryError: Java heap space\n\tat Order.main(Order.java:2)\n\tat java.base/java.lang.invoke.LambdaForm$DMH/0x00007f84c4031000.invokeStatic(LambdaForm$DMH)\n\tat java.base/java.lang.invoke.LambdaForm$MH/0x00007f84c4141400.invoke(LambdaForm$MH)\n\tat java.base/java.lang.invoke.Invokers$Holder.invokeExact_MT(Invokers$Holder)\n\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invokeImpl(DirectMethodHandleAccessor.java:154)"
+ },
+ {
+  "name": "Install fails in CI",
+  "text": "npm error code EUSAGE\nnpm error\nnpm error The `npm ci` command can only install with an existing package-lock.json or\nnpm error npm-shrinkwrap.json with lockfileVersion >= 1. Run an install with npm@5 or\nnpm error later to generate a package-lock.json file, then try again.\nnpm error\nnpm error Clean install a project\nnpm error\nnpm error Usage:\nnpm error npm ci\nnpm error\nnpm error Options:\nnpm error [--install-strategy <hoisted|nested|shallow|linked>] [--legacy-bundling]\nnpm error [--global-style] [--omit <dev|optional|peer> [--omit <dev|optional|peer> ...]]\nnpm error [--include <prod|dev|optional|peer> [--include <prod|dev|optional|peer> ...]]\nnpm error [--strict-peer-deps] [--foreground-scripts] [--ignore-scripts] [--no-audit]\nnpm error [--no-bin-links] [--no-fund] [--dry-run]\nnpm error [-w|--workspace <workspace-name> [-w|--workspace <workspace-name> ...]]\nnpm error [-ws|--workspaces] [--include-workspace-root] [--install-links]\nnpm error\nnpm error aliases: clean-install, ic, install-clean, isntall-clean\nnpm error\nnpm error Run \"npm help ci\" for more info\nnpm error A complete log of this run can be found in: /home/claude/.npm/_logs/2026-12-27T07_07_50_058Z-debug-0.log"
+ },
+ {
+  "name": "Failing test",
+  "text": "F.                                                                       [100%]\n=================================== FAILURES ===================================\n______________________________ test_build_ticket _______________________________\n\n    def test_build_ticket():\n>       assert build(85) == 478\nE       assert 170 == 478\nE        +  where 170 = build(85)\n\ntest_shipment.py:5: AssertionError\n=========================== short test summary info ============================\nFAILED test_shipment.py::test_build_ticket - assert 170 == 478\n1 failed, 1 passed in 0.04s"
+ },
+ {
+  "name": "Disk is full",
+  "text": "node:fs:2430\n    return binding.writeFileUtf8(\n                   ^\n\nError: ENOSPC: no space left on device, write\n    at Object.writeFileSync (node:fs:2430:20)\n    at Object.<anonymous> (/workspace/app/index.js:1:15)\n    at Module._compile (node:internal/modules/cjs/loader:1781:14)\n    at Object..js (node:internal/modules/cjs/loader:1913:10)\n    at Module.load (node:internal/modules/cjs/loader:1505:32)\n    at Function._load (node:internal/modules/cjs/loader:1309:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)\n    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)\n    at node:internal/main/run_main_module:36:49 {\n  errno: -28,\n  code: 'ENOSPC',\n  syscall: 'write'\n}\n\nNode.js v22.24.0"
+ }
+]

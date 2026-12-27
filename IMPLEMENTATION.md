@@ -7,7 +7,7 @@ Last updated 26 December 2026. **Status: works locally against fixtures. Not val
 | Suite | Environment | Result |
 | --- | --- | --- |
 | `pnpm test` | Node 22, Vitest 5 | 189 of 189 passed |
-| `pnpm test:integration` | Workers runtime (workerd) with real local D1 migrations | 75 of 75 passed |
+| `pnpm test:integration` | Workers runtime (workerd) with real local D1 migrations | 77 of 77 passed |
 | `pnpm test:e2e` | Headless Chromium, production build and production security policy | 14 of 14 passed |
 | `pnpm lint`, `pnpm typecheck`, `pnpm build` | | Passed |
 | Accessibility rules (axe, WCAG 2.2 AA tags) | Every page in light and dark at 1440 px | No violations |

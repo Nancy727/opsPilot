@@ -48,7 +48,7 @@ export function rank(query: { text: string; fingerprint?: string | null; monitor
     };
     return { sourceId: c.chunkId, documentId: c.documentId, title: c.title, excerpt: c.text.slice(0, 400), updatedAt: c.updatedAt, components, score: Math.round(Object.values(components).reduce((a, b) => a + b, 0) * 1000) / 1000 };
   // Belonging to the same service is never enough on its own. Something about the content has to match.
-  }).filter((m) => m.components.fingerprint > 0 || (query.fromLog ? m.components.meaning >= 0.2 || (q.length > 2 && m.components.coverage >= 0.15) : m.components.meaning >= KNOWLEDGE.meaningFloor || m.components.coverage >= (alone ? KNOWLEDGE.wordFloorAlone : KNOWLEDGE.wordFloor))).sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt || (a.sourceId < b.sourceId ? -1 : 1));
+  }).filter((m) => m.components.fingerprint > 0 || (query.fromLog ? m.components.meaning >= 0.2 || (q.length > 2 && m.components.coverage >= (alone ? 0.12 : 0.15)) : m.components.meaning >= KNOWLEDGE.meaningFloor || m.components.coverage >= (alone ? KNOWLEDGE.wordFloorAlone : KNOWLEDGE.wordFloor))).sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt || (a.sourceId < b.sourceId ? -1 : 1));
   const seen = new Set<string>();
   return scored.filter((m) => !seen.has(m.documentId) && seen.add(m.documentId)).slice(0, KNOWLEDGE.results);
 }

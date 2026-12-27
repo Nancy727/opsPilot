@@ -3,7 +3,9 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/re
 import { useRef } from 'react';
 import { announce, getToken, setToken } from './store';
 export { ApiError };
-export const API = (import.meta.env.VITE_API_ORIGIN as string | undefined) || 'http://localhost:8787';
+const SET = import.meta.env.VITE_API_ORIGIN as string | undefined;
+/** “same” means the API and the site share one address, as in the live deployment. */
+export const API = SET === 'same' ? location.origin : SET || 'http://localhost:8787';
 export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, gcTime: 5 * 60_000, retry: (n, e) => n < 2 && (!(e instanceof ApiError) || e.status === 0 || e.status >= 500), refetchOnWindowFocus: true }, mutations: { retry: false } } });
 export let expired = false;
 export const call = createClient({ origin: API, token: getToken, onUnauthorized: () => { if (getToken()) { expired = true; setToken(null); queryClient.clear(); } } });

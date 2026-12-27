@@ -11,3 +11,5 @@ playwright-report
 __pycache__
 opspilot-connector.json
 demo/secrets.json
+apps/api/wrangler.live.json
+live-link.txt

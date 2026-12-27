@@ -6,6 +6,7 @@ import { incidentRow, monitorRow } from './dto';
 import { dismiss, fixBlock, fixesFor, openFixes, openPr, prBlock, prepare, suggest } from './fixes';
 import { analyseNow, detailParts, isFailed, relatedDto, relatedTo, RUN, runDto, runRow, type RunRow } from './pipelines';
 import { recall } from './search';
+import { explainPublic } from './try';
 import { approveRerun, declineRerun, pDto, proposeRerun, rerunBlock, type PRow } from './reruns';
 import { handlers, paged, type H } from './router';
 import { all, audit, HttpError, notFound, one, paginate, readCursor, run } from './util';
@@ -56,6 +57,7 @@ export const devopsHandlers = handlers({
   'GET /copilot': (c) => conversations(c, c.owner),
   'POST /copilot': (c) => ask(c, c.owner, c.body),
   'DELETE /copilot/:id': (c) => forget(c, c.owner, c.params.id),
+  'POST /public/explain': (c) => explainPublic(c, c.body.text),
   'POST /hooks/connector': receivePush,
   'POST /hooks/grafana': receiveGrafana,
 });

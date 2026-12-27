@@ -1,14 +1,48 @@
 # OpsPilot
 
-OpsPilot checks a public health URL every five minutes, records what changed when it fails, and confirms recovery with two healthy scheduled checks. It is a public beta built for free plans.
+**AI that reads a failed build, finds the runbook that fits, and explains the cause from evidence you can check.**
 
-It has not been validated against live providers yet. [IMPLEMENTATION.md](IMPLEMENTATION.md) lists what was tested and what is pending.
+OpsPilot watches pipelines, containers, metrics and uptime. When something breaks, two trained models, semantic search and a language model turn raw logs into a cited explanation, a suggested fix and proof of recovery. It is designed to run on free plans.
 
-## Run it locally
+## How the AI works
 
-On Windows, double-click `start-opspilot.cmd`, or press Ctrl+Shift+B in VS Code. It installs what is missing, starts the app and opens your browser. Close the window to stop it.
+```mermaid
+flowchart LR
+  L[Failure log] --> R[Remove secrets<br/>find the error]
+  R --> C[Failure model<br/>9 kinds]
+  R --> S[Hybrid search<br/>words + embeddings]
+  K[(Runbooks and<br/>past failures)] --> S
+  C --> P[Language model<br/>JSON schema]
+  S --> P
+  P --> V{Evidence<br/>checks}
+  V -- pass --> A[Cited answer]
+  V -- fail --> F[Rules answer]
+  T[Response times] --> M[Slowdown model] --> I[Incident]
+  I --> S
+```
 
-On other systems you need any recent Node and pnpm 10.28. The project downloads the exact Node version it needs, so your own version does not have to match.
+| Part | How it is built | Result on data it had not seen |
+| --- | --- | --- |
+| **Failure model** | Logistic regression on words, word pairs and stems. 637 real logs from 31 tools. Under 25 KB, runs in the browser and at the edge | 71% right. 88% on the 45% of logs where it is confident. Guessing gets 16% |
+| **Retrieval (RAG)** | MiniLM or BGE embeddings, IDF-weighted words and error signatures, scored together | Right runbook in the top 3 for 93% of questions. Words alone: 41% |
+| **Slowdown model** | 60 gradient-boosted trees on the last 60 response times | 223 of 247 simulated slowdowns. A fixed threshold: 157. On real server recordings, 12 of 24 against 8 |
+| **Language model** | Llama 3.3 70B on Workers AI, or any Ollama model on your own computer | 83% of answers passed the evidence checks with a 0.6B test model |
+
+The method, data and limits are in [ml/README.md](ml/README.md). Every number can be reproduced.
+
+## Engineering decisions worth a look
+
+- **The model is never the source of a fact.** Its output format only allows evidence IDs that exist. Answers with an unknown source or a new number are discarded, and rules answer instead.
+- **Tested on unseen tools, not just unseen rows.** Whole tools are left out of training, so the score cannot come from memorising pytest.
+- **Same model, two languages.** Models train in Python and run in TypeScript. Shared test cases fail the build if the two ever disagree.
+- **Actions need a person.** Reruns and draft pull requests use one-time approvals, separate GitHub Apps with minimal permissions, and are sent at most once.
+- **A bounded bill.** AI units are reserved before each call and stop below the free daily allowance.
+
+## Stack
+
+TypeScript, React 19, Three.js, Hono, Cloudflare Workers, D1 and Workers AI. Python and scikit-learn for training. Zod contracts are shared by both sides and generate the OpenAPI file. 189 unit, 77 integration and 14 browser tests, including accessibility checks.
+
+## Run it
 
 ```
 corepack enable
@@ -16,70 +50,16 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open http://localhost:5173, choose **Start monitoring**, then **Continue as local-developer**. The local build uses a sign-in stub, fake targets and a fake GitHub. It contacts no real service. Safari may refuse the local sign-in cookie on plain HTTP, so use Chrome, Edge or Firefox.
+On Windows, double-click `start-opspilot.cmd`. For a demo with real Docker, Prometheus, Grafana and Jenkins that you can break yourself, see [Development](docs/DEVELOPMENT.md).
 
-To add sample services, keep `pnpm dev` running and use a second terminal:
+## Limits
 
-```
-pnpm seed:demo
-```
+- The failure model is weakest on configuration and permission problems. Below its confidence level it says so.
+- The runbook questions were written for this project, so 93% is a measure of this test, not of every team's documents.
+- Live GitHub Apps have not been tested yet. [IMPLEMENTATION.md](IMPLEMENTATION.md) lists what is and is not verified.
 
-## Real demo
+## More
 
-The demo runs a small shop with real Docker, Prometheus, Grafana and Jenkins, and you break it yourself. It needs Docker Desktop and downloads about 1.5 GB the first time.
+[Architecture](docs/ARCHITECTURE.md) · [Threat model](docs/THREAT_MODEL.md) · [Deployment](docs/DEPLOYMENT.md) · [Provider setup](docs/PROVIDERS.md) · [API contract](docs/openapi.json) · [Security](SECURITY.md)
 
-1. Start OpsPilot with `start-opspilot.cmd`.
-2. Double-click `start-demo.cmd`, or run `pnpm demo`.
-3. Open http://localhost:4100, press Break, and watch http://localhost:5173/app.
-
-For AI answers, install Ollama from https://ollama.com/download, run `pnpm ai:setup` (about 2 GB), and allow AI in Settings. The models run on your computer. GitHub stays a local stand-in until you add your own GitHub Apps.
-
-The demo needs a clock that was not moved. After `pnpm seed:demo`, run `pnpm db:reset` first.
-
-## Fictional sample data
-
-The seed moves the local clock forward, so times appear a few hours ahead. `pnpm db:reset` followed by `pnpm db:local` gives you an empty workspace.
-
-## Commands
-
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | Applies local migrations, then starts the API on 8787 and the web app on 5173 |
-| `pnpm check` | Lint, types, unit tests, D1 integration tests, builds and bundle checks |
-| `pnpm test` | Domain tests and the retrieval evaluation |
-| `pnpm test:integration` | API tests in the Workers runtime with real D1 migrations |
-| `pnpm test:e2e` | Browser tests. Run `pnpm --filter tests exec playwright install` once first, and stop `pnpm dev` |
-| `pnpm build` | OpenAPI file, Worker bundle and static site |
-| `pnpm demo`, `pnpm demo:stop` | The real demo below |
-| `pnpm ai:setup`, `pnpm ai:test` | Downloads the free local models, and tests them on real failures |
-| `pnpm openapi` | Regenerates `docs/openapi.json` |
-| `pnpm db:local`, `pnpm db:reset`, `pnpm seed:demo` | Local database tools |
-
-Set `ALL_BROWSERS=1` to add Firefox and WebKit. Set `CHROMIUM_PATH` to use an installed Chromium.
-
-## Connect Jenkins, Docker and Prometheus
-
-Create a connector on the Integrations page, save the settings it shows as `opspilot-connector.json`, then run:
-
-```sh
-pnpm connector
-```
-
-It only makes outgoing requests. Setup for every provider is in [docs/PROVIDERS.md](docs/PROVIDERS.md).
-
-## Local fixture controls
-
-These routes exist only in `apps/api/dev`, which the production entry point does not import. Send JSON with POST to `http://localhost:8787`:
-
-- `/dev/target` with `{"host":"my-app.onrender.com","status":500,"delayMs":1900,"proof":"token"}` changes a fake target.
-- `/dev/advance` with `{"minutes":10}` runs the scheduler for each minute.
-
-## Documents
-
-- [Provider setup](docs/PROVIDERS.md) and [deployment and rollback](docs/DEPLOYMENT.md)
-- [Architecture](docs/ARCHITECTURE.md) and [data dictionary](docs/DATA_DICTIONARY.md)
-- [Security](SECURITY.md) and [threat model](docs/THREAT_MODEL.md)
-- [Operator runbook](docs/RUNBOOK.md) and [usability test plan](docs/USABILITY.md)
-- [Detection benchmark](ml/README.md) and [API contract](docs/openapi.json)
-
-Manrope is distributed under the SIL Open Font License 1.1 through `@fontsource-variable/manrope`.
+The Manrope font is used under the SIL Open Font License 1.1.

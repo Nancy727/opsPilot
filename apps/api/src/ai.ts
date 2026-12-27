@@ -3,7 +3,7 @@ import { AI_CONSENT } from '@opspilot/contracts';
 import { aiReady, type Ctx } from './env';
 import { consume, level } from './quota';
 import { HttpError, one } from './util';
-export const AI_DEADLINE = 12_000, NEURON_CEILING = 5_000;
+export const AI_DEADLINE = 12_000, NEURON_CEILING = 9_000;
 /** Units are reserved before a call, so the free daily allowance cannot be passed even when a reply is lost. */
 export async function reserveUnits(c: Ctx, units: number): Promise<boolean> {
   const w = Math.floor(c.now / DAY) * DAY; return units <= NEURON_CEILING && !!(await c.db.prepare("INSERT INTO quotas (scope,key,window,used,expires_at) VALUES ('neurons','all',?,?,?) ON CONFLICT (scope,key,window) DO UPDATE SET used=used+excluded.used WHERE used+excluded.used<=? RETURNING used").bind(w, units, w + 2 * DAY, NEURON_CEILING).first());
