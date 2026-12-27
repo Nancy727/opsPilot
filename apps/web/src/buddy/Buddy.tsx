@@ -9,7 +9,7 @@ import { canRender3d } from '../scenes/project';
 import { calm, clearRing, focusOn, frame, spotlight, useRing, waitFor } from './guide';
 import { match } from './match';
 import { aim, cue, getMood, moodFor, useMood } from './mood';
-import { place, type Side } from './place';
+import { place, type Box, type Side } from './place';
 import { pageFor, topic, TOUR, type Topic } from './registry';
 import { hush, speak, useTalking } from './voice';
 
@@ -37,12 +37,15 @@ function Ring() {
 function useFlight(launcher: { current: HTMLElement | null }, panel: { current: HTMLElement | null }) {
   const target = useRing(), [away, setAway] = useState(false), pos = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
   useLayoutEffect(() => {
-    const el = launcher.current; if (!el || (!target && !pos.current.x && !pos.current.y)) return; let raf = 0, last = performance.now(), side: Side | undefined, here = false; const p = pos.current, still = calm();
+    const el = launcher.current; if (!el || (!target && !pos.current.x && !pos.current.y)) return; let raf = 0, last = performance.now(), side: Side | undefined, here = false, around: Box[] = [], looked = 0; const p = pos.current, still = calm();
     if (target) setAway(true);
     const step = () => {
       const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; el.style.transform = ''; const home = el.getBoundingClientRect(); let gx = 0, gy = 0;
       if (target?.isConnected) {
-        const r = target.getBoundingClientRect(), b = document.getElementById('buddy-panel')?.getBoundingClientRect() ?? panel.current?.querySelector('.buddy-note')?.getBoundingClientRect(), spot = place({ x: r.left, y: r.top, w: r.width, h: r.height }, { w: home.width, h: home.height }, { w: document.documentElement.clientWidth, h: innerHeight }, b ? { x: b.left, y: b.top, w: b.width, h: b.height } : null, side);
+        const r = target.getBoundingClientRect();
+        // Other controls around the target stay clickable. Looking twice a second is enough.
+        if (now - looked > 500) { looked = now; around = [...document.querySelectorAll('a[href], button, input, select, textarea')].filter((x) => !target.contains(x) && !x.contains(target) && !x.closest('.buddy')).map((x) => x.getBoundingClientRect()).filter((x) => x.width > 0 && x.left < r.right + 220 && x.right > r.left - 220 && x.top < r.bottom + 220 && x.bottom > r.top - 220).slice(0, 30).map((x) => ({ x: x.left, y: x.top, w: x.width, h: x.height })); }
+        const b = document.getElementById('buddy-panel')?.getBoundingClientRect() ?? panel.current?.querySelector('.buddy-note')?.getBoundingClientRect(), spot = place({ x: r.left, y: r.top, w: r.width, h: r.height }, { w: home.width, h: home.height }, { w: document.documentElement.clientWidth, h: innerHeight }, b ? { x: b.left, y: b.top, w: b.width, h: b.height } : null, side, around);
         side = spot.side; gx = spot.x - home.left; gy = spot.y - home.top;
         const cx = Math.max(r.left, Math.min(r.right, home.left + p.x + home.width / 2)), wide = side === 'left' || side === 'right'; aim.x = (wide ? (r.left + r.right) / 2 : cx) - (home.left + p.x + home.width / 2); aim.y = (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2 - (home.top + p.y + home.height / 2);
       }

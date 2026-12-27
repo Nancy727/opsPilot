@@ -2,7 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { dev, signIn } from './helpers';
 const OUT = process.env.SHOTS, shot = async (p: Page, n: string) => { if (OUT) await p.screenshot({ path: `${OUT}/${n}.png` }); };
-const axe = async (p: Page, n: string) => { const r = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze(); expect(r.violations.map((v) => `${n}: ${v.id} ${v.nodes.slice(0, 3).map((x) => x.target + ' ' + (x.any[0]?.message ?? '')).join(' | ')}`)).toEqual([]); };
+// Colours are measured after fades have ended. Slower browsers were caught half way.
+const axe = async (p: Page, n: string) => { await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity)); const r = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze(); expect(r.violations.map((v) => `${n}: ${v.id} ${v.nodes.slice(0, 3).map((x) => x.target + ' ' + (x.any[0]?.message ?? '')).join(' | ')}`)).toEqual([]); };
 const buddy = (p: Page) => p.getByRole('complementary', { name: 'Pilot Buddy' }), ring = (p: Page) => p.getByTestId('buddy-ring');
 const open = async (p: Page) => { await p.getByRole('button', { name: 'Talk to Pilot Buddy' }).click(); await expect(p.getByLabel('Ask Pilot Buddy')).toBeFocused(); };
 const ask = async (p: Page, q: string) => { if (!(await p.getByLabel('Ask Pilot Buddy').isVisible())) await open(p); await p.getByLabel('Ask Pilot Buddy').fill(q); await p.getByLabel('Ask Pilot Buddy').press('Enter'); };
