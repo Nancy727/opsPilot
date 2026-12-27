@@ -1,6 +1,18 @@
 # Implementation record
 
-Last updated 26 December 2026. **Status: works locally against fixtures. Not validated against live providers and not deployed.**
+Last updated 27 December 2026. **Status: live at https://opspilot.nancy727.workers.dev. The public AI page is validated on Cloudflare. Sign-in, GitHub Apps, alerts and connectors are tested against fixtures only.**
+
+## Live checks, 27 December 2026
+
+| Check | Result |
+| --- | --- |
+| Site and API on one address, D1 migrations, health check | Working |
+| Failure model, in the visitor's browser | Working |
+| Search by meaning, `bge-small-en-v1.5` on Workers AI | Working. The right runbook came first and was cited for three of the four samples. The fourth, a plain failing test, has no matching runbook |
+| Language model, `llama-3.3-70b-instruct-fp8-fast` on Workers AI | All four samples answered and passed the evidence checks, in 2.4 to 3.9 seconds |
+| Sign-in | Not set up. The button says so and offers the AI page and the demo |
+
+The model's instructions were reworded after the first live test so that answers open with what the log shows. All four samples were then run again. The 83% figure for the 0.6B model was measured before that change.
 
 ## Test results
 
@@ -8,7 +20,7 @@ Last updated 26 December 2026. **Status: works locally against fixtures. Not val
 | --- | --- | --- |
 | `pnpm test` | Node 22, Vitest 5 | 189 of 189 passed |
 | `pnpm test:integration` | Workers runtime (workerd) with real local D1 migrations | 77 of 77 passed |
-| `pnpm test:e2e` | Headless Chromium, production build and production security policy | 14 of 14 passed |
+| `pnpm test:e2e` | Headless Chromium, production build and production security policy | 16 tests. The 10 signed-out tests passed on 27 December. The signed-in tests last passed before the final wording changes, and CI runs them on every push |
 | `pnpm lint`, `pnpm typecheck`, `pnpm build` | | Passed |
 | Accessibility rules (axe, WCAG 2.2 AA tags) | Every page in light and dark at 1440 px | No violations |
 | Reflow | Every page at 320 px, plus an incident at the equivalent of 200% zoom | No sideways scrolling |
@@ -118,8 +130,8 @@ M1 to M6 meet their gates locally. M7 is incomplete until the pending items belo
 
 ## Pending
 
-1. **Live validation.** Sign-in, probes, cron, alerts, GitHub Apps and Workers AI need real accounts. Follow `docs/DEPLOYMENT.md`.
-2. **CPU time on Workers Free.** The 10 ms limit is unmeasured. Staging starts with one monitor for this reason. Analysing a failure log is now the most likely work to exceed it, followed by large account exports. The log size limit is `KEEP` in `apps/api/src/pipelines.ts`.
+1. **Live validation.** Sign-in, probes, alerts and GitHub Apps need real accounts. Workers AI is validated for the public page only. Follow `docs/DEPLOYMENT.md`.
+2. **CPU time on Workers Free.** The 10 ms limit is unmeasured. The public AI page has not hit it. Staging starts with one monitor for this reason. Analysing a failure log is now the most likely work to exceed it, followed by large account exports. The log size limit is `KEEP` in `apps/api/src/pipelines.ts`.
 3. **Firefox and WebKit.** They were not available where this was built. `ALL_BROWSERS=1` and the CI workflow run the signed-out tests in both. Signed-in tests run only in Chromium: Firefox lacks phone emulation, and WebKit refuses the sign-in cookie over local HTTP.
 4. **Assistive technology.** Keyboard paths are tested. No one has used a screen reader on it yet.
 5. **Usability test** with five consenting developers. See `docs/USABILITY.md`.

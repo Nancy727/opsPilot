@@ -2,7 +2,11 @@
 
 **AI that reads a failed build, finds the runbook that fits, and explains the cause from evidence you can check.**
 
-OpsPilot watches pipelines, containers, metrics and uptime. When something breaks, two trained models, semantic search and a language model turn raw logs into a cited explanation, a suggested fix and proof of recovery. It is designed to run on free plans.
+**[Try the AI live](https://opspilot.nancy727.workers.dev/ai)** · [Replay an incident](https://opspilot.nancy727.workers.dev/demo) · No sign-in needed
+
+[![The live AI page explaining a full disk, with the runbook it cited](docs/screenshots/try-the-ai-live.jpg)](https://opspilot.nancy727.workers.dev/ai)
+
+OpsPilot watches pipelines, containers, metrics and uptime. When something breaks, two trained models, semantic search and a language model turn raw logs into a cited explanation, a suggested fix and proof of recovery. It runs on free plans.
 
 ## How the AI works
 
@@ -26,7 +30,7 @@ flowchart LR
 | **Failure model** | Logistic regression on words, word pairs and stems. 637 real logs from 31 tools. Under 25 KB, runs in the browser and at the edge | 71% right. 88% on the 45% of logs where it is confident. Guessing gets 16% |
 | **Retrieval (RAG)** | MiniLM or BGE embeddings, IDF-weighted words and error signatures, scored together | Right runbook in the top 3 for 93% of questions. Words alone: 41% |
 | **Slowdown model** | 60 gradient-boosted trees on the last 60 response times | 223 of 247 simulated slowdowns. A fixed threshold: 157. On real server recordings, 12 of 24 against 8 |
-| **Language model** | Llama 3.3 70B on Workers AI, or any Ollama model on your own computer | 83% of answers passed the evidence checks with a 0.6B test model |
+| **Language model** | Llama 3.3 70B on Workers AI, or any Ollama model on your own computer | Live, the 70B model answers in about 2 to 4 seconds. In testing, 83% of answers from a 0.6B model passed the evidence checks |
 
 The method, data and limits are in [ml/README.md](ml/README.md). Every number can be reproduced.
 
@@ -40,7 +44,7 @@ The method, data and limits are in [ml/README.md](ml/README.md). Every number ca
 
 ## Stack
 
-TypeScript, React 19, Three.js, Hono, Cloudflare Workers, D1 and Workers AI. Python and scikit-learn for training. Zod contracts are shared by both sides and generate the OpenAPI file. 189 unit, 77 integration and 15 browser tests, including accessibility checks.
+TypeScript, React 19, Three.js, Hono, Cloudflare Workers, D1 and Workers AI. Python and scikit-learn for training. Zod contracts are shared by both sides and generate the OpenAPI file. 189 unit, 77 integration and 16 browser tests, including accessibility checks.
 
 ## Run it
 
@@ -56,7 +60,7 @@ On Windows, double-click `start-opspilot.cmd`. For a demo with real Docker, Prom
 
 - The failure model is weakest on configuration and permission problems. Below its confidence level it says so.
 - The runbook questions were written for this project, so 93% is a measure of this test, not of every team's documents.
-- Live GitHub Apps have not been tested yet. [IMPLEMENTATION.md](IMPLEMENTATION.md) lists what is and is not verified.
+- The live site has no GitHub sign-in yet, and live GitHub Apps have not been tested. [IMPLEMENTATION.md](IMPLEMENTATION.md) lists what is and is not verified.
 
 ## More
 

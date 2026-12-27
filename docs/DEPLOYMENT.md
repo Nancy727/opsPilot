@@ -2,13 +2,13 @@
 
 ## One address, one command
 
-Double-click `deploy.cmd`, or run `pnpm deploy:live`. It signs in to Cloudflare in your browser, creates the database, builds the site, puts the site and API on one workers.dev address, turns on Workers AI and checks the result. Run it again to publish changes. The address is saved in `live-link.txt`.
+Double-click `deploy.cmd`, or run `pnpm deploy:live`. It signs in to Cloudflare in your browser, creates the database, builds the site, puts the site and API on one workers.dev address, turns on Workers AI and checks the result. Run it again to publish changes. The first time, Cloudflare also asks you to choose a workers.dev name for your account, and the new address can take a few minutes to answer. The address is saved in `live-link.txt`.
 
 It stays on the free plan. If the AI allowance runs out, answers come from rules until 00:00 UTC. Sign-in is optional and needs a GitHub OAuth app, which the script explains at the end. To take the site down, run `pnpm exec wrangler delete -c wrangler.live.json` in `apps/api`.
 
 The sections below set up staging with separate addresses.
 
-Nothing here has been run against live accounts yet. Do staging first and record what happens in `IMPLEMENTATION.md`.
+The staging steps have not been run against live accounts yet. Do staging first and record what happens in `IMPLEMENTATION.md`.
 
 ## Staging
 
