@@ -1,0 +1,355 @@
+{
+  "model": "gradient boosting, 60 trees of depth 3",
+  "trained_on": "120 simulated services",
+  "level": 0.5,
+  "simulated": {
+    "steady": {
+      "rule": {
+        "precision": 1.0,
+        "recall": 0.51,
+        "f1": 0.675,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 2.0,
+        "episodes": 36,
+        "episodes_caught": 18
+      },
+      "model": {
+        "precision": 1.0,
+        "recall": 0.834,
+        "f1": 0.91,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 3.0,
+        "episodes": 36,
+        "episodes_caught": 36
+      }
+    },
+    "daily": {
+      "rule": {
+        "precision": 1.0,
+        "recall": 0.577,
+        "f1": 0.732,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 2.0,
+        "episodes": 36,
+        "episodes_caught": 22
+      },
+      "model": {
+        "precision": 1.0,
+        "recall": 0.708,
+        "f1": 0.829,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 3.0,
+        "episodes": 36,
+        "episodes_caught": 31
+      }
+    },
+    "noisy": {
+      "rule": {
+        "precision": 1.0,
+        "recall": 0.457,
+        "f1": 0.627,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 2.0,
+        "episodes": 36,
+        "episodes_caught": 23
+      },
+      "model": {
+        "precision": 0.985,
+        "recall": 0.582,
+        "f1": 0.732,
+        "false_alarms_per_day": 0.029,
+        "median_delay_checks": 3.0,
+        "episodes": 36,
+        "episodes_caught": 27
+      }
+    },
+    "cold": {
+      "rule": {
+        "precision": 0.996,
+        "recall": 0.49,
+        "f1": 0.656,
+        "false_alarms_per_day": 0.029,
+        "median_delay_checks": 2.0,
+        "episodes": 37,
+        "episodes_caught": 21
+      },
+      "model": {
+        "precision": 0.997,
+        "recall": 0.73,
+        "f1": 0.843,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 3.0,
+        "episodes": 37,
+        "episodes_caught": 34
+      }
+    },
+    "two_regions (never trained on)": {
+      "rule": {
+        "precision": 1.0,
+        "recall": 0.414,
+        "f1": 0.586,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 2.0,
+        "episodes": 33,
+        "episodes_caught": 25
+      },
+      "model": {
+        "precision": 1.0,
+        "recall": 0.612,
+        "f1": 0.759,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 3.0,
+        "episodes": 33,
+        "episodes_caught": 29
+      }
+    },
+    "office_hours (never trained on)": {
+      "rule": {
+        "precision": 1.0,
+        "recall": 0.71,
+        "f1": 0.83,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 2.0,
+        "episodes": 32,
+        "episodes_caught": 25
+      },
+      "model": {
+        "precision": 0.858,
+        "recall": 0.78,
+        "f1": 0.817,
+        "false_alarms_per_day": 0.265,
+        "median_delay_checks": 3.0,
+        "episodes": 32,
+        "episodes_caught": 30
+      }
+    },
+    "heavy_tail (never trained on)": {
+      "rule": {
+        "precision": 1.0,
+        "recall": 0.4,
+        "f1": 0.571,
+        "false_alarms_per_day": 0.0,
+        "median_delay_checks": 2.0,
+        "episodes": 37,
+        "episodes_caught": 23
+      },
+      "model": {
+        "precision": 0.989,
+        "recall": 0.824,
+        "f1": 0.899,
+        "false_alarms_per_day": 0.029,
+        "median_delay_checks": 3.0,
+        "episodes": 37,
+        "episodes_caught": 36
+      }
+    }
+  },
+  "simulated_total": {
+    "rule": {
+      "precision": 0.999,
+      "recall": 0.504,
+      "f1": 0.67,
+      "false_alarms_per_day": 0.004,
+      "median_delay_checks": 2.0,
+      "episodes": 247,
+      "episodes_caught": 157
+    },
+    "model": {
+      "precision": 0.975,
+      "recall": 0.724,
+      "f1": 0.831,
+      "false_alarms_per_day": 0.045,
+      "median_delay_checks": 3.0,
+      "episodes": 247,
+      "episodes_caught": 223
+    }
+  },
+  "real": {
+    "source": "Numenta Anomaly Benchmark, 13 real server recordings",
+    "total": {
+      "rule": {
+        "windows": 24,
+        "caught": 8,
+        "false_alarms": 193,
+        "days": 181.7,
+        "false_alarms_per_day": 1.062
+      },
+      "model": {
+        "windows": 24,
+        "caught": 12,
+        "false_alarms": 161,
+        "days": 181.7,
+        "false_alarms_per_day": 0.886
+      }
+    },
+    "series": [
+      {
+        "series": "ec2_request_latency_system_failure",
+        "windows": 3,
+        "rule": {
+          "caught": 0,
+          "false_alarms": 0
+        },
+        "model": {
+          "caught": 0,
+          "false_alarms": 0
+        }
+      },
+      {
+        "series": "ec2_cpu_utilization_24ae8d",
+        "windows": 2,
+        "rule": {
+          "caught": 0,
+          "false_alarms": 0
+        },
+        "model": {
+          "caught": 1,
+          "false_alarms": 0
+        }
+      },
+      {
+        "series": "ec2_cpu_utilization_53ea38",
+        "windows": 2,
+        "rule": {
+          "caught": 0,
+          "false_alarms": 0
+        },
+        "model": {
+          "caught": 0,
+          "false_alarms": 0
+        }
+      },
+      {
+        "series": "ec2_cpu_utilization_5f5533",
+        "windows": 2,
+        "rule": {
+          "caught": 0,
+          "false_alarms": 0
+        },
+        "model": {
+          "caught": 0,
+          "false_alarms": 0
+        }
+      },
+      {
+        "series": "ec2_cpu_utilization_77c1ca",
+        "windows": 1,
+        "rule": {
+          "caught": 1,
+          "false_alarms": 78
+        },
+        "model": {
+          "caught": 1,
+          "false_alarms": 67
+        }
+      },
+      {
+        "series": "ec2_cpu_utilization_825cc2",
+        "windows": 1,
+        "rule": {
+          "caught": 0,
+          "false_alarms": 0
+        },
+        "model": {
+          "caught": 0,
+          "false_alarms": 0
+        }
+      },
+      {
+        "series": "ec2_cpu_utilization_ac20cd",
+        "windows": 1,
+        "rule": {
+          "caught": 1,
+          "false_alarms": 0
+        },
+        "model": {
+          "caught": 1,
+          "false_alarms": 0
+        }
+      },
+      {
+        "series": "ec2_cpu_utilization_fe7f93",
+        "windows": 3,
+        "rule": {
+          "caught": 2,
+          "false_alarms": 55
+        },
+        "model": {
+          "caught": 2,
+          "false_alarms": 28
+        }
+      },
+      {
+        "series": "rds_cpu_utilization_cc0c53",
+        "windows": 2,
+        "rule": {
+          "caught": 1,
+          "false_alarms": 0
+        },
+        "model": {
+          "caught": 1,
+          "false_alarms": 0
+        }
+      },
+      {
+        "series": "rds_cpu_utilization_e47b3b",
+        "windows": 2,
+        "rule": {
+          "caught": 0,
+          "false_alarms": 0
+        },
+        "model": {
+          "caught": 1,
+          "false_alarms": 0
+        }
+      },
+      {
+        "series": "elb_request_count_8c0756",
+        "windows": 2,
+        "rule": {
+          "caught": 0,
+          "false_alarms": 0
+        },
+        "model": {
+          "caught": 2,
+          "false_alarms": 11
+        }
+      },
+      {
+        "series": "ec2_network_in_257a54",
+        "windows": 1,
+        "rule": {
+          "caught": 1,
+          "false_alarms": 1
+        },
+        "model": {
+          "caught": 1,
+          "false_alarms": 1
+        }
+      },
+      {
+        "series": "ec2_network_in_5abac7",
+        "windows": 2,
+        "rule": {
+          "caught": 2,
+          "false_alarms": 59
+        },
+        "model": {
+          "caught": 2,
+          "false_alarms": 54
+        }
+      }
+    ]
+  },
+  "importance": {
+    "over_median": 0.567,
+    "previous": 0.23,
+    "over_median_scaled": 0.106,
+    "recent_mean": 0.047,
+    "before_previous": 0.026,
+    "over_quarter": 0.013,
+    "log_level": 0.008,
+    "spread": 0.003,
+    "share_above": 0.001
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "model": "all-minilm",
+  "documents": 20,
+  "questions": 55,
+  "unanswerable": 12,
+  "choosing": {
+    "words": {
+      "first": 0.5,
+      "top3": 0.536,
+      "falseAnswers": 0.083
+    },
+    "meaning": {
+      "first": 0.857,
+      "top3": 0.893,
+      "falseAnswers": 0
+    },
+    "combined": {
+      "first": 0.821,
+      "top3": 0.893,
+      "falseAnswers": 0
+    }
+  },
+  "scored": {
+    "words": {
+      "first": 0.37,
+      "top3": 0.407,
+      "falseAnswers": 0.083
+    },
+    "meaning": {
+      "first": 0.815,
+      "top3": 0.852,
+      "falseAnswers": 0
+    },
+    "combined": {
+      "first": 0.889,
+      "top3": 0.926,
+      "falseAnswers": 0
+    }
+  }
+}

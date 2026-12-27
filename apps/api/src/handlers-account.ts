@@ -2,6 +2,7 @@ import { AI_CONSENT } from '@opspilot/contracts';
 import { HOUR, MINUTE, safeReturnPath } from '@opspilot/domain';
 import type { H } from './router';
 import { handlers } from './router';
+import { embedReady } from './embed';
 import { aiOptIn } from './ai';
 import { aiReady, suffixes, type Ctx } from './env';
 import { appConfig, exchangeCode, gh } from './github';
@@ -13,7 +14,7 @@ const clear = `${COOKIE}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0`;
 const failed = (c: Ctx, reason: string) => redirect(`${appOrigin(c)}/auth/complete#error=${reason}`, clear);
 async function meDto(c: H) {
   const u = (await one<{ id: string; login: string; ai_opt_in: number; alert_label: 'alias' | 'service' }>(c.db, 'SELECT * FROM users WHERE id=?', c.owner))!, enc = !!c.env.DATA_ENCRYPTION_KEY;
-  return { id: u.id, login: u.login, preferences: { aiOptIn: await aiOptIn(c, c.owner), alertLabel: u.alert_label }, authenticatedAt: iso(c.session.authTime), sessionExpiresAt: iso(c.session.expiresAt), capabilities: { ai: aiReady(c.env), github: !!appConfig(c, 'github'), githubRetry: c.env.ACTIONS_ENABLED === 'true' && !!appConfig(c, 'github_retry'), githubFix: c.env.FIXES_ENABLED === 'true' && !!appConfig(c, 'github_fix'), telegram: enc && !!c.env.TELEGRAM_BOT_TOKEN && !!c.env.TELEGRAM_WEBHOOK_SECRET, discord: enc, hostSuffixes: suffixes(c.env) } };
+  return { id: u.id, login: u.login, preferences: { aiOptIn: await aiOptIn(c, c.owner), alertLabel: u.alert_label }, authenticatedAt: iso(c.session.authTime), sessionExpiresAt: iso(c.session.expiresAt), capabilities: { ai: aiReady(c.env), aiRunsOn: aiReady(c.env) ? (c.env.AI_LOCAL === 'true' ? ('this_computer' as const) : ('cloudflare' as const)) : null, meaningSearch: embedReady(c.env), github: !!appConfig(c, 'github'), githubRetry: c.env.ACTIONS_ENABLED === 'true' && !!appConfig(c, 'github_retry'), githubFix: c.env.FIXES_ENABLED === 'true' && !!appConfig(c, 'github_fix'), telegram: enc && !!c.env.TELEGRAM_BOT_TOKEN && !!c.env.TELEGRAM_WEBHOOK_SECRET, discord: enc, hostSuffixes: suffixes(c.env) } };
 }
 export const accountHandlers = handlers({
   'GET /health': async () => ({ status: 'ok' as const }),

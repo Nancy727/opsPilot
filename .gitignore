@@ -10,3 +10,4 @@ playwright-report
 .venv
 __pycache__
 opspilot-connector.json
+demo/secrets.json

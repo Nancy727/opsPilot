@@ -1,0 +1,144 @@
+{
+  "model": "logistic regression on words and word pairs",
+  "examples": 637,
+  "tools": 31,
+  "test": "every error scored by a model that never saw that kind of error",
+  "accuracy": 0.711,
+  "accuracy_on_tools_never_seen": 0.692,
+  "macro_recall": 0.717,
+  "guess_baseline": 0.163,
+  "by_confidence": [
+    {
+      "level": 0,
+      "answers": 1.0,
+      "correct": 0.711,
+      "new_tool_answers": 1.0,
+      "new_tool_correct": 0.692
+    },
+    {
+      "level": 0.3,
+      "answers": 0.959,
+      "correct": 0.727,
+      "new_tool_answers": 0.939,
+      "new_tool_correct": 0.719
+    },
+    {
+      "level": 0.4,
+      "answers": 0.87,
+      "correct": 0.756,
+      "new_tool_answers": 0.819,
+      "new_tool_correct": 0.766
+    },
+    {
+      "level": 0.5,
+      "answers": 0.757,
+      "correct": 0.766,
+      "new_tool_answers": 0.705,
+      "new_tool_correct": 0.8
+    },
+    {
+      "level": 0.6,
+      "answers": 0.617,
+      "correct": 0.819,
+      "new_tool_answers": 0.595,
+      "new_tool_correct": 0.799
+    },
+    {
+      "level": 0.7,
+      "answers": 0.452,
+      "correct": 0.885,
+      "new_tool_answers": 0.471,
+      "new_tool_correct": 0.837
+    },
+    {
+      "level": 0.8,
+      "answers": 0.341,
+      "correct": 0.912,
+      "new_tool_answers": 0.322,
+      "new_tool_correct": 0.917
+    }
+  ],
+  "level": 0.7,
+  "by_label": {
+    "access": {
+      "examples": 62,
+      "recall": 0.613,
+      "precision": 0.603
+    },
+    "code": {
+      "examples": 83,
+      "recall": 0.783,
+      "precision": 0.812
+    },
+    "config": {
+      "examples": 77,
+      "recall": 0.468,
+      "precision": 0.643
+    },
+    "crash": {
+      "examples": 72,
+      "recall": 0.75,
+      "precision": 0.562
+    },
+    "dependency": {
+      "examples": 104,
+      "recall": 0.663,
+      "precision": 0.69
+    },
+    "lint": {
+      "examples": 38,
+      "recall": 0.763,
+      "precision": 0.784
+    },
+    "network": {
+      "examples": 87,
+      "recall": 0.828,
+      "precision": 0.791
+    },
+    "resources": {
+      "examples": 58,
+      "recall": 0.586,
+      "precision": 0.654
+    },
+    "test": {
+      "examples": 56,
+      "recall": 1.0,
+      "precision": 0.903
+    }
+  },
+  "common_mistakes": [
+    [
+      "dependency read as access",
+      14
+    ],
+    [
+      "config read as crash",
+      12
+    ],
+    [
+      "resources read as crash",
+      12
+    ],
+    [
+      "config read as dependency",
+      10
+    ],
+    [
+      "access read as network",
+      10
+    ],
+    [
+      "access read as dependency",
+      10
+    ],
+    [
+      "crash read as resources",
+      10
+    ],
+    [
+      "dependency read as network",
+      8
+    ]
+  ],
+  "terms": 678
+}

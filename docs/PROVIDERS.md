@@ -79,8 +79,11 @@ There is nothing to set up. Each owner pastes a webhook address from their own c
 ## Workers AI (optional)
 
 1. Add `"ai": { "binding": "AI" }` to the environment in `wrangler.jsonc`.
-2. Set `AI_ENABLED` to `true` and `AI_MODEL` to a current text model.
-3. Set `AI_NEURONS_PER_M_INPUT` and `AI_NEURONS_PER_M_OUTPUT` from that model's price list. AI stays off without them, because its cost could not be bounded.
+2. Set `AI_ENABLED` to `true` and `AI_MODEL` to a text model that supports JSON mode, such as `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
+3. Set `AI_NEURONS_PER_M_INPUT` and `AI_NEURONS_PER_M_OUTPUT` from the price list. In December 2026 that model costs 26668 and 204805. AI stays off without them, because its cost could not be bounded.
+4. For search by meaning, set `EMBED_MODEL` to `@cf/baai/bge-small-en-v1.5` and `EMBED_NEURONS_PER_M` to its price, 1841 in December 2026.
+
+OpsPilot stops at 5,000 of the 10,000 free units a day, 40 answers for each person and 150 for everyone.
 
 Each person must also turn AI on in Settings. The consent text lists what is sent. If you change what is sent, raise `AI_CONSENT` in `packages/contracts/src/index.ts`, and everyone is asked again.
 

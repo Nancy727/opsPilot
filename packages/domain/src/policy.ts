@@ -26,7 +26,7 @@ export const allows = (l: GuardLevel) => ({
   ai: l === 'normal', admissions: l === 'normal' || l === 'conserve', manualProbe: l === 'normal' || l === 'conserve', housekeeping: l === 'normal', probes: l !== 'exhausted', reducedCadence: l === 'reserve' || l === 'exhausted',
 });
 export const LIMITS = {
-  monitorsPerOwner: 3, verifyPerHour: 5, readsPerMinute: 180, mutationsPerMinute: 10, aiPerDay: 3, aiGlobalPerDay: 20, aiMaxTokens: 350, aiInputChars: 6000,
+  monitorsPerOwner: 3, verifyPerHour: 5, readsPerMinute: 180, mutationsPerMinute: 10, aiPerDay: 40, aiGlobalPerDay: 150, aiMaxTokens: 450, aiInputChars: 6000,
   d1RowsWrittenPerDay: 100_000, d1RowsReadPerDay: 5_000_000, workerRequestsPerDay: 100_000, neuronsPerDay: 10_000,
 } as const;
 export const RETRY_DELAYS = [60_000, 300_000, 900_000] as const;

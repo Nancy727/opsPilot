@@ -1,0 +1,221 @@
+{
+  "model": "Qwen3-0.6B Q4, on two CPU cores",
+  "cases": 12,
+  "analysisPassedChecks": 83,
+  "copilotPassedChecks": 83,
+  "medianSeconds": 21.6,
+  "rows": [
+    {
+      "tool": "tsc",
+      "label": "code",
+      "kind": "Code that does not compile",
+      "sure": true,
+      "analysis": "rules",
+      "reason": "The AI answer did not pass checks, so rules were used.",
+      "seconds": 21.6,
+      "summary": "eval-tsc-0 failed. The log reports: src/review.ts(2,22): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.",
+      "copilot": "ai",
+      "note": null,
+      "answer": "Because the error is related to a parameter of type 'number' and a string argument, the first step is to fix the field name in the relevant code file. Then, run the tests again and start a new build.",
+      "sources": [
+        "Log lines from 1",
+        "eval-tsc-0 run 358282",
+        "Shop tests fail in Jenkins"
+      ]
+    },
+    {
+      "tool": "mypy",
+      "label": "code",
+      "kind": "Code that does not compile",
+      "sure": true,
+      "analysis": "ai",
+      "reason": null,
+      "seconds": 33.3,
+      "summary": "The code has multiple errors related to type mismatches in the 'price.py' file. The 'return-value' and 'arg-type' errors indicate issues with the return type and argument type. The 'dict-item' error suggests a mismatch between the type of the dict entry and the expected type. The runbook suggests renaming a field in cart.js to fix the issue.",
+      "copilot": "ai",
+      "note": null,
+      "answer": "The code has multiple errors related to type mismatches in the 'price.py' file. The 'return-value' and 'arg-type' errors indicate issues with the return type and argument type. The 'dict-item' error suggests a mismatch between the type of the dict entry and the expected type. The runbook suggests renaming a field in cart.js to fix the issue.\nIt points to price.py, line 2, as printed in the log.\nYour runbook “Shop tests fail in Jenkins” covers something similar: Run node --test in the src folder. cart.js is the usual place: a renamed field such as total breaks the summary function. Fix the field name, run the tests again, then start a new build.\nAlso failing: eval-tsc-0.",
+      "sources": [
+        "Log lines from 1",
+        "eval-mypy-9 run 358283",
+        "Shop tests fail in Jenkins"
+      ]
+    },
+    {
+      "tool": "gofmt",
+      "label": "lint",
+      "kind": "Style or static check",
+      "sure": true,
+      "analysis": "ai",
+      "reason": null,
+      "seconds": 20.3,
+      "summary": "The code in 'diff basket.go.orig basket.go' shows a function 'check' with a return statement that is not formatted correctly. This indicates a formatting error in the code. The issue is likely due to a missing or incorrect formatting in the function's return statement. The evidence shows that the function's return statement is correctly formatted, but the code is not formatted properly.",
+      "copilot": "ai",
+      "note": null,
+      "answer": "The code in 'diff basket.go.orig basket.go' shows a function 'check' with a return statement that is not formatted correctly. This indicates a formatting error in the function's return statement. The evidence shows that the function's return statement is correctly formatted, but the code is not properly formatted.\nYour runbook 'Shop tests fail in Jenkins' covers: Run node --test in the src folder. cart.js is the usual place: a renamed field such as total breaks the summary function. Fix the field name, run the tests again, then start a new build.",
+      "sources": [
+        "Log lines from 1",
+        "eval-gofmt-18 run 358284"
+      ]
+    },
+    {
+      "tool": "cargo-test",
+      "label": "test",
+      "kind": "Failing test",
+      "sure": true,
+      "analysis": "ai",
+      "reason": null,
+      "seconds": 10.9,
+      "summary": "Test failed in Jenkins, runbook needs to be run",
+      "copilot": "ai",
+      "note": null,
+      "answer": "Because the test failed in Jenkins, the runbook needs to be run. The issue is in the src/lib.rs file, line 5, and the field name in cart.js. Fix the field name, run the tests again, then start a new build.",
+      "sources": [
+        "Log lines from 12",
+        "eval-cargo-test-27 run 358285",
+        "Shop tests fail in Jenkins"
+      ]
+    },
+    {
+      "tool": "node",
+      "label": "dependency",
+      "kind": "Missing or conflicting dependency",
+      "sure": true,
+      "analysis": "ai",
+      "reason": null,
+      "seconds": 25,
+      "summary": "Error: Cannot find module 'fetch-payment' in the current project. The module is not found in the required stack. The error indicates that the 'fetch-payment' module is not present in the project's dependencies or the required files are missing.",
+      "copilot": "rules",
+      "note": "The AI answer did not match the records, so this answer comes from rules.",
+      "answer": "Error: Cannot find module 'fetch-payment' in the current project. The module is not found in the required stack. The error indicates that the 'fetch-payment' module is not present in the project's dependencies or the required files are missing.\nIt points to ledger.js, line 1, as printed in the log.\nSuggested next step: Correct the import path, or declare the dependency your project already intends to use and reinstall from the lockfile.\nYour runbook “Shop tests fail in Jenkins” covers something similar: Run node --test in the src folder. cart.js is the usual place: a renamed field such as total breaks the summary function. Fix the field name, run the tests again, then start a new build.\nAlso failing: eval-cargo-test-27, eval-gofmt-18, eval-mypy-9.",
+      "sources": [
+        "Log lines from 1",
+        "eval-node-36 run 358286",
+        "Shop tests fail in Jenkins"
+      ]
+    },
+    {
+      "tool": "ruby",
+      "label": "dependency",
+      "kind": "Missing or conflicting dependency",
+      "sure": true,
+      "analysis": "ai",
+      "reason": null,
+      "seconds": 26.4,
+      "summary": "The system failed to load the ledger due to a missing file in the Rubygems library, which is a critical issue affecting the system's functionality.",
+      "copilot": "ai",
+      "note": null,
+      "answer": "The system failed to load the ledger due to a missing file in the Rubygems library, which is a critical issue affecting the system's functionality.\nIt points to price.rb, line 1, as printed in the log.\nThe failure model reads this as: missing or conflicting dependency (99%).\nYour runbook “Shop tests fail in Jenkins” covers something similar: Run node --test in the src folder. cart.js is the usual place: a renamed field such as total breaks the summary function. Fix the field name, run the tests again, then start a new build.\nAlso failing: eval-node-36, eval-cargo-test-27, eval-gofmt-18.",
+      "sources": [
+        "Log lines from 1",
+        "eval-ruby-45 run 358287",
+        "Shop tests fail in Jenkins"
+      ]
+    },
+    {
+      "tool": "tsc",
+      "label": "config",
+      "kind": "Missing or invalid configuration",
+      "sure": true,
+      "analysis": "rules",
+      "reason": "The AI answer did not pass checks, so rules were used.",
+      "seconds": 44.4,
+      "summary": "eval-tsc-55 failed. The log reports: tsconfig.json(1,30): error TS6046: Argument for '--target' option must be: 'es6', 'es2015', 'es2016', 'es2017', 'es2018', 'es2019', 'es2020', 'es2021', 'es2022', 'es2023', 'es2024', 'es2025', 'esnext'",
+      "copilot": "ai",
+      "note": null,
+      "answer": "eval-tsc-55 failed. The log reports: tsconfig.json(1,30): error TS6046: Argument for '--target' option must be: 'es6', 'es2015', 'es2016', 'es2017', 'es2018', 'es2019', 'es2020', 'es2021', 'es2022', 'es2023', 'es2024', 'es2025', 'esnext'.",
+      "sources": [
+        "Log lines from 1",
+        "eval-tsc-55 run 358288"
+      ]
+    },
+    {
+      "tool": "node",
+      "label": "network",
+      "kind": "Network or connection problem",
+      "sure": true,
+      "analysis": "ai",
+      "reason": null,
+      "seconds": 21.5,
+      "summary": "The error occurred due to a fetch failure in the log. The issue is likely related to the connection to the server. To confirm, we need to check the server's status and ensure the connection is properly established. The missing information is the server's exact IP address or port number. The next steps would be to verify the connection and check the server status.",
+      "copilot": "ai",
+      "note": null,
+      "answer": "Because the error occurred due to a fetch failure in the log, the issue is likely related to the connection to the server. To confirm, we need to check the server's status and ensure the connection is properly established. The next steps would be to verify the connection and check the server status.",
+      "sources": [
+        "eval-node-64 run 358289",
+        "Shop tests fail in Jenkins"
+      ]
+    },
+    {
+      "tool": "npm",
+      "label": "network",
+      "kind": "Network or connection problem",
+      "sure": true,
+      "analysis": "ai",
+      "reason": null,
+      "seconds": 15.3,
+      "summary": "Critical error occurred during the execution of the 'eval-npm-73' workflow. The 'npm' command failed to connect to the fetch session, causing the build to fail.",
+      "copilot": "ai",
+      "note": null,
+      "answer": "Because the 'npm' command failed to connect to the fetch session, causing the build to fail. The first step is to fix the first reported error, then rebuild.",
+      "sources": [
+        "Log lines from 1",
+        "eval-npm-73 run 358290"
+      ]
+    },
+    {
+      "tool": "curl",
+      "label": "access",
+      "kind": "Permission or sign-in problem",
+      "sure": true,
+      "analysis": "ai",
+      "reason": null,
+      "seconds": 13.8,
+      "summary": "The system failed to run the 'eval-curl-82' workflow on main due to a 403 error.",
+      "copilot": "ai",
+      "note": null,
+      "answer": "Because the system failed to run the 'eval-curl-82' workflow on main due to a 403 error, which indicates a permission or sign-in issue (100%). The failure model reads this as: permission or sign-in problem (100%).",
+      "sources": [
+        "Log lines from 1",
+        "eval-curl-82 run 358291"
+      ]
+    },
+    {
+      "tool": "python",
+      "label": "resources",
+      "kind": "Out of memory, disk or time",
+      "sure": true,
+      "analysis": "ai",
+      "reason": null,
+      "seconds": 12.9,
+      "summary": "The build failed due to insufficient disk space on the build machine.",
+      "copilot": "ai",
+      "note": null,
+      "answer": "The build failed due to insufficient disk space on the build machine. It points to main.py, line 2, as printed in the log. Suggested next step: Handle or correct the condition named in the final traceback line. Your runbook “Out of disk space on the build machine” covers something similar: Run docker system prune, remove old workspaces, and check the free space again before you start a build. Also failing: eval-curl-82, eval-npm-73, eval-node-64.",
+      "sources": [
+        "Log lines from 1",
+        "eval-python-92 run 358292",
+        "Out of disk space on the build machine",
+        "Shop tests fail in Jenkins"
+      ]
+    },
+    {
+      "tool": "node",
+      "label": "crash",
+      "kind": "Program crash",
+      "sure": true,
+      "analysis": "ai",
+      "reason": null,
+      "seconds": 34.1,
+      "summary": "Error: send review failed: unexpected state 37\n    at count (/workspace/app/index.js:1:32)\n    at Object.<anonymous> (/workspace/app/index.js:2:1)\n    at Module._compile (node:internal/modules/cjs/loader:1781:14)\n    at Object..js (node:internal/modules/cjs/loader:1913:10)\n    at Module.load (node:internal/modules/cjs/loader:1505:32)",
+      "copilot": "rules",
+      "note": "The AI answer did not match the records, so this answer comes from rules.",
+      "answer": "Error: send review failed: unexpected state 37\n    at count (/workspace/app/index.js:1:32)\n    at Object.<anonymous> (/workspace/app/index.js:2:1)\n    at Module._compile (node:internal/modules/cjs/loader:1781:14)\n    at Object..js (node:internal/modules/cjs/loader:1913:10)\n    at Module.load (node:internal/modules/cjs/loader:1505:32)\nIt points to index.js, line 2, as printed in the log.\nThe failure model reads this as: program crash (98%).\nYour runbook “Shop tests fail in Jenkins” covers something similar: Run node --test in the src folder. cart.js is the usual place: a renamed field such as total breaks the summary function. Fix the field name, run the tests again, then start a new build.\nAlso failing: eval-python-92, eval-curl-82, eval-npm-73.",
+      "sources": [
+        "Log lines from 1",
+        "eval-node-101 run 358293",
+        "Shop tests fail in Jenkins"
+      ]
+    }
+  ]
+}

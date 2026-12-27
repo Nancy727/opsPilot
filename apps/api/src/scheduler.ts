@@ -1,10 +1,11 @@
+import { fillPending } from './embed';
 import { availability, BUCKETS, DAY, expectedSlots, floorDay, floorMinute, histogram, HOUR, isDue, MINUTE, allows, guardLevel, type Cadence } from '@opspilot/domain';
 import { reconcile } from './actions';
 import { prune } from './connectors';
 import type { Ctx, Deps, Env } from './env';
 import { recordScheduled, type MonitorRow } from './monitoring';
 import { dispatch } from './notify';
-import { analysePending, rememberIncidents } from './pipelines';
+import { analysePending, explainPending, rememberIncidents } from './pipelines';
 import { checkProof, probe } from './probe';
 import { adjustCadence, bump, cadence, COST, usageRatio } from './quota';
 import { reconcileReruns } from './reruns';
@@ -37,12 +38,14 @@ export async function tick(env: Env, deps: Deps, scheduledTime: number) {
   await step('reconcile', () => reconcile(c));
   await step('reruns', () => reconcileReruns(c));
   if (ok.probes) await step('logs', () => analysePending(c));
+  if (ok.ai) await step('explain', () => explainPending(c));
   await step('usage', () => c.db.batch([bump(c, 'writes', COST.tickWrites + probes * COST.checkWrites), bump(c, 'reads', COST.tickReads + probes * COST.checkReads), bump(c, 'requests', 1)]));
   const minute = Math.floor(slot / MINUTE) % 60;
   if (minute % 10 === 3) await step('cadence', () => adjustCadence(c, g));
   if (minute === 17) await step('reverify', () => reverify(c));
   if (minute % 10 === 4) await step('rollup', () => rollup(c, periods));
   if (minute % 10 === 6) await step('history', () => rememberIncidents(c));
+  if (minute % 5 === 2 && ok.ai) await step('vectors', () => fillPending(c));
   if (minute === 41 && ok.probes) await step('prune', () => c.db.batch(prune(c)));
   if (minute % 10 === 8) await step('purge_accounts', () => purgeAccounts(c));
   if (minute === 29 && ok.probes) await step('retention', () => retention(c));

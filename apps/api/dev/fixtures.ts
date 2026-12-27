@@ -8,7 +8,7 @@ export const SHA_A = 'a'.repeat(40);
 export const BUILD_LOG = ['##[group]Run pnpm install', 'NPM_TOKEN=npm_' + 'A1b2'.repeat(9), '##[endgroup]', '##[group]Run pnpm typecheck', '\u001b[36mshell: /usr/bin/bash -e {0}\u001b[0m', '##[endgroup]', '$ tsc --noEmit', "src/cart.ts(5,16): error TS2551: Property 'totl' does not exist on type '{ total: number; }'. Did you mean 'total'?", ' ELIFECYCLE  Command failed with exit code 2.', '##[error]Process completed with exit code 2.'].map((l, i) => `2026-01-15T10:00:${String(i).padStart(2, '0')}.0000000Z ${l}`).join('\n');
 export class World {
   time: number | null = null; offset = 0;
-  targets = new Map<string, Target>(); requests: { url: string; method: string }[] = []; messages: { to: string; text: string }[] = [];
+  targets = new Map<string, Target>(); /** Demo hosts that lead to a real service on this computer. */ real = new Map<string, string>(); requests: { url: string; method: string }[] = []; messages: { to: string; text: string }[] = [];
   channelStatus = 200; channelHeaders: Record<string, string> = {}; channelDown = false;
   user = { id: 1001, login: 'local-developer' };
   github = { repo: { id: 501, full_name: 'local/diagnostics', private: false, fork: false, default_branch: 'main' }, protected: true, headSha: SHA_A, run: { id: 9001, run_attempt: 1, name: 'Diagnostics', path: '.github/workflows/diagnostics.yml', head_branch: 'main', head_sha: SHA_A, event: 'push', status: 'completed', conclusion: 'failure' as string | null, head_repository: { full_name: 'local/diagnostics' } as { full_name: string } | null }, labels: ['ubuntu-latest'], rerun: 'accept' as 'accept' | 'timeout' | 'refuse', rerunCalls: 0, installationUser: 1001 };
@@ -19,6 +19,7 @@ export class World {
   deps = (origin = 'https://api.test'): Deps => ({ fetch: this.fetch as typeof fetch, now: this.now, githubWeb: `${origin}/dev/github`, githubApi: 'https://api.github.com', telegramApi: 'https://api.telegram.org' });
   fetch = async (input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> => {
     const u = new URL(typeof input === 'string' || input instanceof URL ? input : input.url), method = init.method ?? 'GET'; this.requests.push({ url: u.href, method });
+    const real = this.real.get(u.hostname); if (real) return globalThis.fetch(real + u.pathname + u.search, { method, redirect: 'manual', ...(init.signal ? { signal: init.signal } : {}) });
     if (/\.(?:vercel\.app|onrender\.com|netlify\.app)$/.test(u.hostname)) {
       const t = this.target(u.hostname);
       if (u.pathname === '/.well-known/opspilot-verification.txt') return t.proof === null ? new Response('missing', { status: 404 }) : new Response(t.proof);

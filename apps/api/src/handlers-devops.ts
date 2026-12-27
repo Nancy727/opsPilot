@@ -4,13 +4,14 @@ import { alerts, conDto, connectorRows, containers, createConnector, metrics, re
 import { ask, conversations, forget } from './copilot';
 import { incidentRow, monitorRow } from './dto';
 import { dismiss, fixBlock, fixesFor, openFixes, openPr, prBlock, prepare, suggest } from './fixes';
-import { analyseNow, detailParts, isFailed, recall, relatedDto, relatedTo, RUN, runDto, runRow, type RunRow } from './pipelines';
+import { analyseNow, detailParts, isFailed, relatedDto, relatedTo, RUN, runDto, runRow, type RunRow } from './pipelines';
+import { recall } from './search';
 import { approveRerun, declineRerun, pDto, proposeRerun, rerunBlock, type PRow } from './reruns';
 import { handlers, paged, type H } from './router';
 import { all, audit, HttpError, notFound, one, paginate, readCursor, run } from './util';
 async function detail(c: H, id: string): Promise<RunDetail> {
   const r = await runRow(c, c.owner, id), [d, fixes, acts, rerun, pr] = await Promise.all([detailParts(c, r), fixesFor(c, r.id), all<PRow>(c.db, 'SELECT * FROM pipeline_actions WHERE run_id=? ORDER BY created_at DESC LIMIT 5', r.id), rerunBlock(c, r), prBlock(c, c.owner, r.repo_id)]), fix = fixBlock(r, !!d.analysis);
-  return { ...d, fixes, actions: acts.map((a) => pDto(a, c.now)), can: { analyse: r.provider === 'github' && isFailed(r.conclusion), fix: !fix, openPr: !pr, rerun: !rerun, why: { fix, openPr: pr, rerun } } };
+  return { ...d, fixes, actions: acts.map((a) => pDto(a, c.now)), can: { analyse: isFailed(r.conclusion) && (r.provider === 'github' || !!d.analysis), fix: !fix, openPr: !pr, rerun: !rerun, why: { fix, openPr: pr, rerun } } };
 }
 interface LinkRow { kind: 'jenkins' | 'container' | 'metric' | 'alert'; key: string; monitor_id: string | null; repo_ref: string | null }
 const linkDto = (l: LinkRow) => ({ kind: l.kind, key: l.key, monitorId: l.monitor_id, repositoryId: l.repo_ref });

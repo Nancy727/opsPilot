@@ -1,4 +1,5 @@
 import { baseline, DAY, describeFingerprint, displayStatus, hasGap, initialState, isAnomalous, MINUTE, rebaseline, reduce, staleAfter, within, type Cadence, type DomainEvent, type Lifecycle, type MonitorState, type Severity, type Status } from '@opspilot/domain';
+import { slowdown, usualForThisTime } from '@opspilot/domain/slowdown';
 import type { Ctx } from './env';
 import type { ProbeResult } from './probe';
 import { all, conflict, hm, isGuard, newId, one } from './util';
@@ -12,6 +13,7 @@ export const activeIncident = (c: Ctx, monitorId: string) => one<IncidentRow>(c.
 export const maintenanceFor = (c: Ctx, monitorId: string, from: number, to: number) => all<{ start: number; end: number }>(c.db, 'SELECT start_at AS start, end_at AS "end" FROM maintenance WHERE monitor_id=? AND start_at<? AND end_at>?', monitorId, to, from);
 export const history = async (c: Ctx, monitorId: string, before: number) => (await all<{ l: number }>(c.db, "SELECT latency_ms AS l FROM checks WHERE monitor_id=? AND slot<? AND slot>=? AND kind='scheduled' AND result='ok' ORDER BY slot DESC LIMIT 60", monitorId, before, before - DAY)).map((r) => r.l).reverse();
 
+const sameTimeYesterday = async (c: Ctx, monitorId: string, slot: number) => (await all<{ l: number }>(c.db, "SELECT latency_ms AS l FROM checks WHERE monitor_id=? AND slot BETWEEN ? AND ? AND kind='scheduled' AND result='ok' LIMIT 9", monitorId, slot - DAY - 15 * MINUTE, slot - DAY + 15 * MINUTE)).map((r) => r.l);
 const toState = (m: MonitorRow, i: IncidentRow | null): MonitorState => ({ ...initialState(), status: m.status, failStreak: m.fail_streak, okStreak: m.ok_streak, anomalyStreak: m.anomaly_streak, lastSlot: m.last_slot, candidateFirstBad: m.candidate_first_bad, pendingSummary: !!m.pending_summary,
   incident: i && { severity: i.severity, lifecycle: i.lifecycle, acknowledgedAt: i.acknowledged_at, firstBadAt: i.first_bad_at, detectedAt: i.detected_at, recoveredAt: i.recovered_at } });
 
@@ -28,9 +30,11 @@ export async function recordScheduled(c: Ctx, monitorId: string, slot: number, l
     const m = await one<MonitorRow>(c.db, 'SELECT * FROM monitors WHERE id=?', monitorId);
     if (!m || m.paused || (m.last_slot !== null && slot <= m.last_slot)) return 'stale';
     const inMaint = within(slot, await maintenanceFor(c, m.id, slot, slot + 1)), inc = await activeIncident(c, m.id);
-    const base = baseline(p.result === 'ok' ? await history(c, m.id, slot) : []), anomalous = p.result === 'ok' && !inMaint && isAnomalous(p.latencyMs!, base);
+    const past = p.result === 'ok' ? await history(c, m.id, slot) : [], base = baseline(past), over = p.result === 'ok' && !inMaint && isAnomalous(p.latencyMs!, base);
+    // The trained model catches smaller lasting slowdowns than the threshold. Yesterday's checks are read only when it speaks up.
+    const seen = p.result === 'ok' && !inMaint && !over ? slowdown(past, p.latencyMs!) : null, model = seen && !usualForThisTime(p.latencyMs!, await sameTimeYesterday(c, m.id, slot)) ? seen : null, anomalous = over || !!model;
     const checkId = newId(), before = toState(m, inc);
-    const reason = anomalous ? `HTTP ${p.code} in ${p.latencyMs} ms, above the ${Math.round(base.threshold)} ms threshold.` : p.reason;
+    const reason = model ? `HTTP ${p.code} in ${p.latencyMs} ms. The usual time is ${Math.round(model.median)} ms, and the slowdown model rates this ${Math.round(model.probability * 100)}% likely to be a slowdown.` : anomalous ? `HTTP ${p.code} in ${p.latencyMs} ms, above the ${Math.round(base.threshold)} ms threshold.` : p.reason;
     let next: MonitorState = { ...before, lastSlot: slot }, events: DomainEvent[] = [];
     if (!inMaint) {
       const r = reduce(m.needs_rebaseline ? rebaseline(before, true) : before, { slot, outcome: p.result, anomalous, gap: hasGap(m.last_slot, slot, periods), reason });
@@ -55,7 +59,7 @@ export async function recordScheduled(c: Ctx, monitorId: string, slot: number, l
         c.db.prepare("UPDATE actions SET state='cancelled', version=version+1, updated_at=? WHERE incident_id=? AND state='proposed'").bind(c.now, incidentId));
       else if (e.type === 'recovering' || e.type === 'relapsed') st.push(c.db.prepare('UPDATE incidents SET lifecycle=?, recovered_at=?, version=version+1, updated_at=? WHERE id=?').bind(next.incident!.lifecycle, next.incident!.recoveredAt, c.now, incidentId));
       st.push(insertEvent(c, m.owner_id, incidentId!, e.type, 'system', e.detail, e.at, eventId));
-      if (e.type === 'opened' || e.type === 'escalated') st.push(...(await snapshot(c, m, incidentId!, snap, { id: checkId, slot, reason }, next.incident!.firstBadAt, base.threshold, anomalous)));
+      if (e.type === 'opened' || e.type === 'escalated') st.push(...(await snapshot(c, m, incidentId!, snap, { id: checkId, slot, reason }, next.incident!.firstBadAt, base.threshold, over)));
       if (e.notify) st.push(enqueue(c, m.owner_id, eventId, e.type, incidentId));
     }
     // A gap during recovery restarts confirmation, so the first healthy time moves with it.

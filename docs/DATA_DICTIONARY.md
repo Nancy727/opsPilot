@@ -349,6 +349,8 @@ Searchable sections.
 | `document_id` | TEXT | Yes |
 | `ordinal` | INTEGER | Yes |
 | `text` | TEXT | Yes |
+| `vec` | TEXT | No |
+| `vec_model` | TEXT | No |
 
 ## terms
 
@@ -828,6 +830,8 @@ Past failures that can be searched.
 | `monitor_id` | TEXT | No |
 | `resolved` | INTEGER | Yes |
 | `at` | INTEGER | Yes |
+| `vec` | TEXT | No |
+| `vec_model` | TEXT | No |
 
 ## memory_terms
 

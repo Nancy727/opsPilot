@@ -114,6 +114,27 @@ describe('Correlation, comparison, Copilot and history', () => {
     const { h, t, m, fail } = await github(); await fail(); h.w.github.run.id = 9010; h.w.time! += MINUTE; await runHook(h, { id: 9010 }); await h.until(h.w.now() + 2 * MINUTE); const n = (await h.call(t, 'GET', '/pipeline-runs')).data[0], d = (await h.call(t, 'GET', `/pipeline-runs/${n.id}`)).data; expect(d.similar[0]).toMatchObject({ kind: 'pipeline', sameSignature: true }); await h.play(m, [200, 503, 503, 200, 200]); await h.until(h.w.now() + 12 * MINUTE); expect((await h.call(t, 'GET', '/history?query=HTTP+503+incident')).data.some((x: any) => x.kind === 'incident')).toBe(true);
   });
 });
+describe('Search by meaning and the trained models', () => {
+  // A tiny stand-in for the embedding model: one axis per subject. The real model is measured in ml/rag.
+  const AXES = [/sleep|idle|cold|wakes/i, /certificate|tls|https/i, /pay|total/i], vec = (t: string) => [...AXES.map((r) => (r.test(t) ? 1 : 0)), ...Array(61).fill(0.01)];
+  const ai = (calls: string[][]) => ({ AI: { run: async (_m: string, i: any) => { if (i.text) { calls.push(i.text); return { data: i.text.map(vec) }; } return { response: '{}' }; } }, AI_ENABLED: 'true', AI_MODEL: 'm', AI_NEURONS_PER_M_INPUT: '1', AI_NEURONS_PER_M_OUTPUT: '1', EMBED_MODEL: 'e1', EMBED_NEURONS_PER_M: '1' }) as never;
+  const agree = (h: any, t: string) => h.call(t, 'PATCH', '/me', { aiOptIn: true, consentVersion: AI_CONSENT });
+  it('sends nothing before consent, then finds a runbook with no shared word, only for its owner', async () => {
+    const calls: string[][] = [], h = await harness(ai(calls)), a = await h.login(1), b = await h.login(2); for (const [title, body] of [['Cold start', 'The host stops the service when idle. key=ghp_' + 'Q7'.repeat(18)], ['Renewal', 'Certificate steps.']] as const) expect((await h.call(a, 'POST', '/documents', { title, body, monitorId: null })).status).toBe(201);
+    const ask = async (t: string) => (await h.call(t, 'POST', '/copilot', { question: 'my instance keeps falling asleep', conversationId: null, runId: null })).data.turns[0]; expect((await ask(a)).sources).toEqual([]); expect(calls).toEqual([]);
+    await agree(h, a); await agree(h, b); expect((await ask(a)).sources.map((s: any) => s.title)).toEqual(['Cold start']); expect(JSON.stringify(calls)).not.toContain('Q7Q7'); expect((await ask(b)).sources).toEqual([]); const n = calls.flat().length; await ask(a); expect(calls.flat().length).toBe(n + 2);
+  });
+  it('keeps answering by words when the embedding model fails', async () => { const h = await harness({ ...(ai([]) as object), AI: { run: async () => { throw new Error('down'); } } } as never), t = await h.login(); await agree(h, t); await h.call(t, 'POST', '/documents', { title: 'Queue backlog', body: 'Scale consumers when messages wait.', monitorId: null }); expect((await h.call(t, 'POST', '/copilot', { question: 'messages waiting in the queue', conversationId: null, runId: null })).data.turns[0].sources[0].title).toBe('Queue backlog'); });
+  it('opens a warning for a lasting rise that stays under the threshold, and names the model', async () => {
+    const h = await harness(), t = await h.login(), m = await h.monitor(t), slot = Math.floor(h.w.now() / MINUTE) * MINUTE; for (let i = 0; i < 62; i++) await db.prepare("INSERT INTO checks (id,owner_id,monitor_id,slot,kind,result,code,latency_ms,threshold_ms,anomalous,streak_bad,reason) SELECT ?,owner_id,id,?,'scheduled','ok',200,?,500,0,0,'ok' FROM monitors WHERE id=?").bind(`seed-${i}`, slot - (70 - i) * 5 * MINUTE, 400 + (i % 5) * 4, m.id).run();
+    await h.play(m, Array(6).fill({ ms: 645 })); const inc = (await h.call(t, 'GET', '/incidents')).data; expect(inc[0]).toMatchObject({ severity: 'warning' }); const d = (await h.call(t, 'GET', `/incidents/${inc[0].id}`)).data; expect(JSON.stringify(d.evidence)).toContain('slowdown model rates this'); expect(d.evidence.some((e: any) => e.kind === 'threshold')).toBe(false);
+  });
+  it('names the kind of failure and brings the matching runbook into the analysis', async () => {
+    const { h, t } = await github(), k = await connect(h, t, 'agent'); await h.call(t, 'POST', '/documents', { title: 'Payment totals differ', body: 'If it says expected values to be strictly equal, check the rounding helper.', monitorId: null });
+    await push(h, k.token, batch(h, { builds: [{ ...build(h, 5, 'FAILURE'), log: { text: '> node --test\n✖ payment total is right (1.2ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n  84 !== 90\n\nℹ tests 2\nℹ pass 1\nℹ fail 1\nnot ok 1 - payment total', partial: false } }] }));
+    const r = (await h.call(t, 'GET', '/pipelines')).data[0].latest, a = (await h.call(t, 'GET', `/pipeline-runs/${r.id}`)).data.analysis; expect(a.kind).toMatchObject({ label: 'Failing test', sure: true }); expect(a.result.hypotheses.some((x: any) => /runbook/.test(x.text))).toBe(true);
+  });
+});
 describe('Free allowance', () => {
   it('keeps the dashboard and a connector report inside their row budgets', async () => {
     const { h, t, m } = await github(), k = await connect(h, t, 'agent'); await h.call(t, 'PUT', '/links', { kind: 'jenkins', key: 'shop', monitorId: m.id }); for (let i = 0; i < 9; i++) { h.w.time! += MINUTE; await push(h, k.token, batch(h, { builds: Array.from({ length: 9 }, (_, j) => build(h, i * 9 + j + 1, 'SUCCESS')), containers: Array.from({ length: 10 }, (_, j) => box({ name: `c${j}` })) })); }

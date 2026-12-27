@@ -6,8 +6,8 @@ Last updated 26 December 2026. **Status: works locally against fixtures. Not val
 
 | Suite | Environment | Result |
 | --- | --- | --- |
-| `pnpm test` | Node 22, Vitest 5 | 178 of 178 passed |
-| `pnpm test:integration` | Workers runtime (workerd) with real local D1 migrations | 71 of 71 passed |
+| `pnpm test` | Node 22, Vitest 5 | 188 of 188 passed |
+| `pnpm test:integration` | Workers runtime (workerd) with real local D1 migrations | 75 of 75 passed |
 | `pnpm test:e2e` | Headless Chromium, production build and production security policy | 14 of 14 passed |
 | `pnpm lint`, `pnpm typecheck`, `pnpm build` | | Passed |
 | Accessibility rules (axe, WCAG 2.2 AA tags) | Every page in light and dark at 1440 px | No violations |
@@ -53,10 +53,24 @@ The audit compared 22 requested capabilities with the code of 26 December 2026. 
 | 16 | Controlled reruns | Inside an incident only | Built for any failed run, and for Jenkins | `reruns.ts` | Live GitHub and Jenkins |
 | 17 | Recovery check | Uptime only | Built. A passing pipeline alone is never called recovered | `pipelines.ts` | |
 | 18 | Copilot | One incident at a time | Built for the workspace | `copilot.ts` | Live Workers AI |
-| 19 | Search of past failures | Runbooks only | Built. It matches words, not meaning | `pipelines.ts` | |
+| 19 | Search of past failures | Runbooks only | Built. By words, and by meaning when an embedding model is connected | `pipelines.ts` | |
 | 20 | 3D dependency map | Services only | Containers and pipelines added | `scenes`, `service-map.tsx` | Real graphics cards |
 | 21 | Pipeline dashboard | Missing | Built | `pages/pipelines.tsx` | |
 | 22 | Release comparison | Checks side by side | Built, with a verdict and changed files | `command.ts` | |
+
+## AI, tested with real models
+
+The scores and how to repeat them are in `ml/README.md`.
+
+| Part | Before | Now |
+| --- | --- | --- |
+| Detection model | Offline comparison only | A trained model runs on every check, beside the rule |
+| Failure model | None | A trained model reads every failure log |
+| Knowledge search | Words only. It found 4% of reworded questions | Words and meaning. 93% |
+| Language model | Never tested with a real model | Tested through the real app with Qwen3-0.6B. Failures are explained automatically |
+| Local AI | None | Ollama on the same computer, free and private |
+
+`demo/` runs a real shop with Docker, Prometheus, Grafana and Jenkins. The shop, worker, Docker, Prometheus and Jenkins 2.541.1 were run and broken for real on 27 December 2026. The Grafana container and the demo's Jenkins image were not, because their downloads were blocked in the build environment. Workers AI is still untested.
 
 What these do not do: import runs from before you connect, read Grafana dashboards, run Prometheus queries from the browser, add missing packages, or change workflow files, lockfiles and Dockerfiles.
 
@@ -115,7 +129,7 @@ M1 to M6 meet their gates locally. M7 is incomplete until the pending items belo
 
 - The server stores a key version but cannot rotate the encryption key without owners adding their channels again.
 - Read limits are approximate because they are counted in memory.
-- The search "my instance keeps falling asleep" misses the matching runbook, because retrieval matches words and not meaning.
+- Search by meaning needs an embedding model. Without one, about four in ten questions in other words find their runbook.
 - Redaction misses unusual secret formats.
 
 ## Credentials needed

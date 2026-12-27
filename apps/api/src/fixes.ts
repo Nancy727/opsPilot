@@ -1,5 +1,5 @@
 import { APPROVAL_TTL, redact, LIMITS } from '@opspilot/domain';
-import { applyEdits, editFromHint, FIX_PROMPT, hunkOf, importTarget, isProtected, MAX_FILES, validatePatch, type Edit, type Hunk } from '@opspilot/domain/patch';
+import { applyEdits, editFromHint, FIX_PROMPT, hunkOf, importTarget, isProtected, MAX_FILES, patchSchema, validatePatch, type Edit, type Hunk } from '@opspilot/domain/patch';
 import type { Fix } from '@opspilot/contracts';
 import { aiOptIn, runModel } from './ai';
 import { appConfig, gh, installationToken, ProviderError, requireApp } from './github';
@@ -33,7 +33,7 @@ export async function suggest(c: Ctx, owner: string, id: string): Promise<{ fix:
     for (const l of rep.locations.filter((x) => x.confirmed === 'confirmed').slice(0, 2)) await load(l.path); if (!src.size) return { fix: null, reason: 'No source file named in the log could be confirmed at this commit, so there is nothing to base a change on.' };
     const files = [...src].map(([path, f]) => { const at = rep.locations.find((l) => l.path === path)?.line ?? 1, lines = f.text.split('\n'), from = Math.max(0, at - 26); return { path, firstLine: from + 1, content: lines.slice(from, at + 25).join('\n') }; });
     if (files.some((f) => redact(f.content).found.length)) return { fix: null, reason: 'The source near this error seems to contain a secret, so it was not sent to the AI service.' };
-    const m = await runModel(c, owner, true, FIX_PROMPT, JSON.stringify({ log: a.excerpt.slice(0, 2500), files }).slice(0, LIMITS.aiInputChars + 4000), 700); if (!m.text) return { fix: null, reason: m.reason ?? 'AI is not available.' };
+    const m = await runModel(c, owner, true, FIX_PROMPT, JSON.stringify({ log: a.excerpt.slice(0, 2500), files }).slice(0, LIMITS.aiInputChars + 4000), 700, patchSchema([...src.keys()])); if (!m.text) return { fix: null, reason: m.reason ?? 'AI is not available.' };
     const p = validatePatch(m.text, new Map([...src].map(([k, v]) => [k, v.text]))); return p ? { fix: await save(c, owner, r, code.repo, 'ai', p.edits, src, p.rationale), reason: null } : { fix: null, reason: 'The AI answer was not a small, exact change to the files in the log, so it was discarded.' };
   } catch (e) { if (e instanceof ProviderError) throw new HttpError(503, 'dependency_unavailable', `${why(e)} Nothing was changed.`); throw e; }
 }

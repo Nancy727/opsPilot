@@ -5,7 +5,7 @@
   "noAnswer": 6,
   "recallAt3": 0.95,
   "falseMatchQueries": 1,
-  "irrelevantResultsOnAnswerable": 6,
+  "irrelevantResultsOnAnswerable": 8,
   "failures": [
     {
       "query": "my instance keeps falling asleep",

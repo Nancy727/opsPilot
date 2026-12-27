@@ -280,6 +280,23 @@
                             "ai": {
                               "type": "boolean"
                             },
+                            "aiRunsOn": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "cloudflare",
+                                    "this_computer"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "meaningSearch": {
+                              "type": "boolean"
+                            },
                             "github": {
                               "type": "boolean"
                             },
@@ -304,6 +321,8 @@
                           },
                           "required": [
                             "ai",
+                            "aiRunsOn",
+                            "meaningSearch",
                             "github",
                             "githubRetry",
                             "githubFix",
@@ -455,6 +474,23 @@
                             "ai": {
                               "type": "boolean"
                             },
+                            "aiRunsOn": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "cloudflare",
+                                    "this_computer"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "meaningSearch": {
+                              "type": "boolean"
+                            },
                             "github": {
                               "type": "boolean"
                             },
@@ -479,6 +515,8 @@
                           },
                           "required": [
                             "ai",
+                            "aiRunsOn",
+                            "meaningSearch",
                             "github",
                             "githubRetry",
                             "githubFix",
@@ -6787,13 +6825,17 @@
                                       },
                                       "verified": {
                                         "type": "number"
+                                      },
+                                      "meaning": {
+                                        "type": "number"
                                       }
                                     },
                                     "required": [
                                       "fingerprint",
                                       "coverage",
                                       "service",
-                                      "verified"
+                                      "verified",
+                                      "meaning"
                                     ],
                                     "additionalProperties": false
                                   },
@@ -14106,6 +14148,40 @@
                                     "additionalProperties": false
                                   }
                                 },
+                                "kind": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string"
+                                        },
+                                        "probability": {
+                                          "type": "number"
+                                        },
+                                        "sure": {
+                                          "type": "boolean"
+                                        },
+                                        "because": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "label",
+                                        "probability",
+                                        "sure",
+                                        "because"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "locations": {
                                   "type": "array",
                                   "items": {
@@ -14270,6 +14346,7 @@
                                 "partial",
                                 "redactions",
                                 "findings",
+                                "kind",
                                 "locations",
                                 "engine",
                                 "fallbackReason",
@@ -15214,6 +15291,40 @@
                                     "additionalProperties": false
                                   }
                                 },
+                                "kind": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string"
+                                        },
+                                        "probability": {
+                                          "type": "number"
+                                        },
+                                        "sure": {
+                                          "type": "boolean"
+                                        },
+                                        "because": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "label",
+                                        "probability",
+                                        "sure",
+                                        "because"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "locations": {
                                   "type": "array",
                                   "items": {
@@ -15378,6 +15489,7 @@
                                 "partial",
                                 "redactions",
                                 "findings",
+                                "kind",
                                 "locations",
                                 "engine",
                                 "fallbackReason",

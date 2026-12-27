@@ -14,7 +14,7 @@ export const errorBody = z.strictObject({ error: z.strictObject({ code: errorCod
 export const meta = z.strictObject({ requestId: z.string(), nextCursor: nStr, serverTime: iso });
 
 export const preferences = z.strictObject({ aiOptIn: z.boolean(), alertLabel: z.enum(['alias', 'service']) });
-export const me = z.strictObject({ id, login: z.string(), preferences, authenticatedAt: iso, sessionExpiresAt: iso, capabilities: z.strictObject({ ai: z.boolean(), github: z.boolean(), githubRetry: z.boolean(), githubFix: z.boolean(), telegram: z.boolean(), discord: z.boolean(), hostSuffixes: z.array(z.string()) }) });
+export const me = z.strictObject({ id, login: z.string(), preferences, authenticatedAt: iso, sessionExpiresAt: iso, capabilities: z.strictObject({ ai: z.boolean(), aiRunsOn: z.enum(['cloudflare', 'this_computer']).nullable(), meaningSearch: z.boolean(), github: z.boolean(), githubRetry: z.boolean(), githubFix: z.boolean(), telegram: z.boolean(), discord: z.boolean(), hostSuffixes: z.array(z.string()) }) });
 export const monitor = z.strictObject({
   id, name: z.string(), environment, url: z.string(), host: z.string(), expected, marker: nStr, status: displayStatus, statusReason: z.string(), lastCheckAt: nIso, lastResult: z.enum(['ok', 'fail', 'unknown', 'throttled']).nullable(), lastCode: nNum, lastLatencyMs: nNum, lastReason: nStr,
   verification: z.enum(['pending', 'verified', 'expired']), verifiedUntil: nIso, paused: z.boolean(), latencyBudgetMs: z.number(), activeIncidentId: nStr, dependencies: z.array(id), version: z.number().int(), createdAt: iso,
@@ -45,7 +45,7 @@ export const report = z.strictObject({
   title: z.string(), service: z.string(), environment: z.string(), severity: z.string(), lifecycle: z.string(), firstBadAt: z.string(), detectedAt: z.string(), acknowledgedAt: nStr, recoveredAt: nStr, confirmedAt: nStr, durationMinutes: nNum, coverage: z.strictObject({ expected: z.number(), known: z.number() }), cause: nStr,
   timeline: z.array(z.strictObject({ at: z.string(), type: z.string(), text: z.string() })), evidence: z.array(z.strictObject({ id: z.string(), text: z.string() })), actions: z.array(z.strictObject({ state: z.string(), text: z.string() })), diagnosis: diagnosis.shape.result.nullable(), prevention: z.array(z.string()), fictional: z.boolean().optional(),
 });
-export const source = z.strictObject({ id: z.string(), title: z.string(), excerpt: z.string(), updatedAt: nIso, score: nNum, components: z.strictObject({ fingerprint: z.number(), coverage: z.number(), service: z.number(), verified: z.number() }).nullable() });
+export const source = z.strictObject({ id: z.string(), title: z.string(), excerpt: z.string(), updatedAt: nIso, score: nNum, components: z.strictObject({ fingerprint: z.number(), coverage: z.number(), service: z.number(), verified: z.number(), meaning: z.number() }).nullable() });
 export const answer = z.strictObject({ text: z.string(), engine: z.enum(['rules', 'ai']), sources: z.array(source) });
 export const document = z.strictObject({ id, title: z.string(), body: z.string(), origin: z.enum(['runbook', 'incident_fix', 'analysis']), incidentId: nStr, monitorId: nStr, verified: z.boolean(), archived: z.boolean(), version: z.number().int(), createdAt: iso, updatedAt: iso });
 export const resourceType = z.enum(['monitor', 'incident', 'document', 'deployment']);

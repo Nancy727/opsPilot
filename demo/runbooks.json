@@ -1,0 +1,7 @@
+[
+ ["Worker stops at start", "The worker reads QUEUE_URL when it starts. If a deploy or an edit removed it, the process exits and Docker restarts it again and again.\n\nPut QUEUE_URL back in the worker settings and wait one minute. The container should stay up for two minutes with no new restart."],
+ ["Payments are failing", "Orders return HTTP 500 when the payment gateway refuses us. Check the gateway status page first. If it is down, switch to the backup gateway and tell support.\n\nAfter the change, the error rate should fall below 5% within three minutes."],
+ ["Checkout is slow", "Long response times usually come from the payment call or a missing database index. Compare the start time with the last release. If they match, roll back first and investigate later."],
+ ["Shop tests fail in Jenkins", "Run node --test in the src folder. cart.js is the usual place: a renamed field such as total breaks the summary function. Fix the field name, run the tests again, then start a new build."],
+ ["Out of disk space on the build machine", "Run docker system prune, remove old workspaces, and check the free space again before you start a build."]
+]

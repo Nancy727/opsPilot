@@ -24,6 +24,20 @@ To add sample services, keep `pnpm dev` running and use a second terminal:
 pnpm seed:demo
 ```
 
+## Real demo
+
+The demo runs a small shop with real Docker, Prometheus, Grafana and Jenkins, and you break it yourself. It needs Docker Desktop and downloads about 1.5 GB the first time.
+
+1. Start OpsPilot with `start-opspilot.cmd`.
+2. Double-click `start-demo.cmd`, or run `pnpm demo`.
+3. Open http://localhost:4100, press Break, and watch http://localhost:5173/app.
+
+For AI answers, install Ollama from https://ollama.com/download, run `pnpm ai:setup` (about 2 GB), and allow AI in Settings. The models run on your computer. GitHub stays a local stand-in until you add your own GitHub Apps.
+
+The demo needs a clock that was not moved. After `pnpm seed:demo`, run `pnpm db:reset` first.
+
+## Fictional sample data
+
 The seed moves the local clock forward, so times appear a few hours ahead. `pnpm db:reset` followed by `pnpm db:local` gives you an empty workspace.
 
 ## Commands
@@ -36,6 +50,8 @@ The seed moves the local clock forward, so times appear a few hours ahead. `pnpm
 | `pnpm test:integration` | API tests in the Workers runtime with real D1 migrations |
 | `pnpm test:e2e` | Browser tests. Run `pnpm --filter tests exec playwright install` once first, and stop `pnpm dev` |
 | `pnpm build` | OpenAPI file, Worker bundle and static site |
+| `pnpm demo`, `pnpm demo:stop` | The real demo below |
+| `pnpm ai:setup`, `pnpm ai:test` | Downloads the free local models, and tests them on real failures |
 | `pnpm openapi` | Regenerates `docs/openapi.json` |
 | `pnpm db:local`, `pnpm db:reset`, `pnpm seed:demo` | Local database tools |
 

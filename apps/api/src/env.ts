@@ -1,7 +1,7 @@
 export interface AiBinding { run(model: string, input: unknown): Promise<unknown> }
 export interface Env {
   DB: D1Database; AI?: AiBinding;
-  ENVIRONMENT: string; APP_ORIGIN: string; API_ORIGIN: string; MONITOR_CAP?: string; AI_ENABLED?: string; AI_MODEL?: string; AI_NEURONS_PER_M_INPUT?: string; AI_NEURONS_PER_M_OUTPUT?: string; ALLOWED_HOST_SUFFIXES?: string; ACTIONS_ENABLED?: string; ABUSE_CONTACT?: string; RETRY_ALLOWLIST?: string;
+  ENVIRONMENT: string; APP_ORIGIN: string; API_ORIGIN: string; MONITOR_CAP?: string; AI_ENABLED?: string; AI_MODEL?: string; AI_NEURONS_PER_M_INPUT?: string; AI_NEURONS_PER_M_OUTPUT?: string; AI_DEADLINE_MS?: string; AI_LOCAL?: string; EMBED_MODEL?: string; EMBED_NEURONS_PER_M?: string; ALLOWED_HOST_SUFFIXES?: string; ACTIONS_ENABLED?: string; ABUSE_CONTACT?: string; RETRY_ALLOWLIST?: string;
   GITHUB_CLIENT_ID?: string; GITHUB_CLIENT_SECRET?: string;
   GITHUB_APP_ID?: string; GITHUB_APP_SLUG?: string; GITHUB_APP_CLIENT_ID?: string; GITHUB_APP_CLIENT_SECRET?: string; GITHUB_APP_PRIVATE_KEY?: string; GITHUB_WEBHOOK_SECRET?: string;
   GITHUB_RETRY_APP_ID?: string; GITHUB_RETRY_APP_SLUG?: string; GITHUB_RETRY_APP_CLIENT_ID?: string; GITHUB_RETRY_APP_CLIENT_SECRET?: string; GITHUB_RETRY_APP_PRIVATE_KEY?: string;

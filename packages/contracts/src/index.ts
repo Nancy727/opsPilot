@@ -2,7 +2,7 @@ import type { z } from 'zod';
 import type * as v from './devops';
 import type * as s from './schemas';
 /** Version of the AI disclosure. Raise it whenever more kinds of data can be sent, and everyone is asked again. */
-export const AI_CONSENT = '2026-12-pipelines';
+export const AI_CONSENT = '2026-12-meaning';
 export * as devops from './devops';
 export * as schemas from './schemas';
 export * from './routes';

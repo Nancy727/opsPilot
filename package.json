@@ -29,6 +29,10 @@
     "seed:demo": "node scripts/seed.mjs",
     "openapi": "pnpm --filter @opspilot/contracts run openapi",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:integration && pnpm build && node scripts/check-bundle.mjs",
+    "demo": "node scripts/demo.mjs",
+    "demo:stop": "node scripts/demo.mjs stop",
+    "ai:setup": "node scripts/ai-setup.mjs",
+    "ai:test": "node scripts/run-ts.mjs ml/rag/evaluate.ts && node scripts/run-ts.mjs ml/llm.ts",
     "connector": "pnpm --filter connector run build && node connector/dist/opspilot-connector.mjs"
   }
 }

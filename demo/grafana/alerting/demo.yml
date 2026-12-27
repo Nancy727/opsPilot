@@ -1,0 +1,33 @@
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: opspilot
+    receivers:
+      - uid: opspilot
+        type: webhook
+        settings: { url: "http://host.docker.internal:8787/v1/hooks/grafana", httpMethod: POST, authorization_scheme: Bearer, authorization_credentials: $GRAFANA_HOOK_TOKEN }
+policies:
+  - { orgId: 1, receiver: opspilot, group_by: [alertname], group_wait: 5s, group_interval: 30s, repeat_interval: 1h }
+groups:
+  - orgId: 1
+    name: shop
+    folder: Demo
+    interval: 10s
+    rules:
+      - uid: shop-errors
+        title: ShopErrorRate
+        condition: B
+        for: 20s
+        noDataState: OK
+        execErrState: OK
+        labels: { severity: critical, service: shop }
+        annotations: { summary: "More than 20% of shop orders are failing" }
+        data:
+          - refId: A
+            relativeTimeRange: { from: 120, to: 0 }
+            datasourceUid: prom
+            model: { refId: A, instant: true, expr: 'sum(rate(http_requests_total{status="500"}[1m])) / sum(rate(http_requests_total[1m]))' }
+          - refId: B
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model: { refId: B, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0.2] } }] }

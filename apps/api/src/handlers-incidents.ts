@@ -1,22 +1,15 @@
-import { availability, chunk, describeFingerprint, intentOf, KNOWLEDGE, MINUTE, rank, redact, ruleAnswer, ruleDiagnosis, safeMarkdown, terms, type Candidate, type Diagnosis, type EvidenceItem, type Match, type Snapshot, expectedSlots } from '@opspilot/domain';
+import { availability, chunk, describeFingerprint, intentOf, KNOWLEDGE, MINUTE, redact, ruleAnswer, ruleDiagnosis, safeMarkdown, terms, type Diagnosis, type EvidenceItem, type Match, type Snapshot, expectedSlots } from '@opspilot/domain';
 import { actionDto, approve, getAction, propose, type ActionRow } from './actions';
 import { aiOptIn, infer } from './ai';
 import { deploymentsDto, docDto, INC, incidentDto, incidentRow, monitorRow, type DepRow, type DocRow, type IncRow } from './dto';
 import type { Ctx } from './env';
+import { retrieve } from './search';
 import { guardedVersion, insertEvent, insertEvidence } from './monitoring';
 import { cadence } from './quota';
 import { handlers, paged, type H } from './router';
 import { exclusions } from './scheduler';
 import { all, audit, conflict, HttpError, iso, isGuard, isoN, newId, notFound, one, paginate, readCursor, run } from './util';
 
-export async function retrieve(c: Ctx, owner: string, q: { text: string; fingerprint?: string | null; monitorId?: string | null }): Promise<Match[]> {
-  const t = terms(q.text).slice(0, 40);
-  const cols = 'SELECT k.id AS chunkId, d.id AS documentId, d.title, k.text, d.signature, d.monitor_id AS monitorId, d.verified, d.updated_at AS updatedAt';
-  // The owner filter is inside every branch, before ranking sees anything.
-  const rows = await all<Omit<Candidate, 'verified'> & { verified: number }>(c.db, `SELECT * FROM (${cols}, 1000 AS hits FROM documents d JOIN chunks k ON k.document_id=d.id WHERE d.owner_id=? AND d.archived=0 AND d.signature=? ${t.length ? `UNION ALL ${cols}, COUNT(*) AS hits FROM terms x JOIN chunks k ON k.id=x.chunk_id JOIN documents d ON d.id=k.document_id WHERE x.owner_id=? AND d.owner_id=x.owner_id AND d.archived=0 AND x.term IN (${t.map(() => '?').join(',')}) GROUP BY k.id` : ''}) ORDER BY hits DESC LIMIT ${KNOWLEDGE.candidates * 2}`, owner, q.fingerprint ?? '', ...(t.length ? [owner, ...t] : []));
-  const seen = new Set<string>();
-  return rank(q, rows.filter((r) => !seen.has(r.chunkId) && seen.add(r.chunkId)).map((r) => ({ ...r, verified: !!r.verified })));
-}
 interface EvRow { id: string; kind: EvidenceItem['kind']; safe_excerpt: string; url: string | null; at: number | null; snapshot_version: number }
 const evidenceOf = (c: Ctx, id: string) => all<EvRow>(c.db, 'SELECT * FROM evidence WHERE incident_id=? ORDER BY COALESCE(at, created_at), id LIMIT 60', id);
 async function buildSnapshot(c: H, i: IncRow, question = ''): Promise<{ snap: Snapshot; matches: Match[] }> {
@@ -117,7 +110,7 @@ export const incidentHandlers = handlers({
   },
   'GET /documents': async (c) => {
     const q = c.query, arch = q.archived === 'true' ? 1 : 0;
-    if (q.query?.trim()) { const m = await retrieveText(c, q.query, arch); return paged(m.slice(0, q.limit).map(docDto), null); }
+    if (q.query?.trim()) { const m = await retrieveText(c, q.query, arch); if (!arch) for (const x of await retrieve(c, c.owner, { text: q.query })) if (!m.some((d) => d.id === x.documentId)) m.push(await getDoc(c, x.documentId)); return paged(m.slice(0, q.limit).map(docDto), null); }
     const [t, id] = readCursor(q.cursor), p = paginate(await all<DocRow>(c.db, 'SELECT * FROM documents WHERE owner_id=? AND archived=? AND (updated_at<? OR (updated_at=? AND id<?)) ORDER BY updated_at DESC, id DESC LIMIT ?', c.owner, arch, t, t, id, q.limit + 1), q.limit, (d) => [d.updated_at, d.id]); return paged(p.items.map(docDto), p.next);
   },
   'POST /documents': async (c) => { if (c.body.monitorId) await monitorRow(c, c.owner, c.body.monitorId); return createDocument(c, c.body); },

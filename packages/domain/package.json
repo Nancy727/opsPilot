@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./classify": "./src/classify.ts",
+    "./slowdown": "./src/slowdown.ts",
     "./analyse": "./src/analyse.ts",
     "./config": "./src/config.ts",
     "./logs": "./src/logs.ts",
