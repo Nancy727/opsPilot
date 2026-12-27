@@ -40,7 +40,7 @@ The method, data and limits are in [ml/README.md](ml/README.md). Every number ca
 
 ## Stack
 
-TypeScript, React 19, Three.js, Hono, Cloudflare Workers, D1 and Workers AI. Python and scikit-learn for training. Zod contracts are shared by both sides and generate the OpenAPI file. 189 unit, 77 integration and 14 browser tests, including accessibility checks.
+TypeScript, React 19, Three.js, Hono, Cloudflare Workers, D1 and Workers AI. Python and scikit-learn for training. Zod contracts are shared by both sides and generate the OpenAPI file. 189 unit, 77 integration and 15 browser tests, including accessibility checks.
 
 ## Run it
 

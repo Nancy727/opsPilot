@@ -52,6 +52,12 @@ test('Pilot Buddy flies to the control, points, speaks and returns @public', asy
   await expect(ring(page)).toHaveCount(0, { timeout: 16_000 }); await expect.poll(async () => { const b = await at(page); return Math.round(Math.hypot(b.x - home.x, b.y - home.y)); }).toBeLessThan(2); await expect(l).not.toHaveAttribute('data-away');
   await page.getByRole('button', { name: 'Mute voice' }).click(); await ask(page, 'hello'); await expect(page.getByRole('log')).toContainText(/What are we working on|Need a hand/); await page.waitForTimeout(300); expect(await said(page)).toHaveLength(1); await axe(page, 'voice muted');
 });
+test('Pilot Buddy covers no control on laptop sized windows @public', async ({ page }) => {
+  for (const [width, height] of [[1280, 720], [1366, 650], [1024, 768]] as const) {
+    await page.setViewportSize({ width, height }); await page.goto('/'); await ask(page, 'where is dark mode?'); await expect(page.locator('.buddy-launch')).toHaveAttribute('data-arrived', 'true'); await page.waitForTimeout(900); const there = await at(page);
+    for (const c of [page.locator('#theme-toggle'), page.getByRole('link', { name: 'Sign in' }), page.getByRole('button', { name: 'Mute voice' })]) if (await c.isVisible()) expect(overlap(there, (await c.boundingBox())!), `${width} ${await c.getAttribute('aria-label')}`).toBeLessThan(60);
+  }
+});
 test('Pilot Buddy never uses an online voice, and flies on a phone @public', async ({ page }) => {
   await fakeVoice(page, false); await page.setViewportSize({ width: 390, height: 844 }); await page.goto('/demo'); await ask(page, 'where is dark mode?'); await expect(page.locator('.buddy-launch')).toHaveAttribute('data-arrived', 'true'); await page.waitForTimeout(400); await shot(page, 'fly-phone'); const b = await at(page); expect(b.y).toBeLessThan(260); expect(b.x + b.width).toBeLessThanOrEqual(390); expect(await said(page)).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

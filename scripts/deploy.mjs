@@ -29,7 +29,10 @@ const save = (db, origin) => writeFileSync(file, JSON.stringify(config(db, origi
 if (rehearse) { save('rehearsal', 'http://localhost:8787'); build(); console.log('Built for a local rehearsal.'); process.exit(0); }
 
 console.log('1 of 5  Cloudflare account');
-if (/not authenticated|not logged in/i.test(text(wrangler('whoami', { read: true })))) { console.log('Your browser opens now. Sign in or create a free account, then press Allow. No card is needed.'); if (wrangler('login').status !== 0) fail('Cloudflare sign-in did not finish. Run this again when you are ready.'); }
+const ask = async (q) => { const rl = createInterface({ input: process.stdin, output: process.stdout }), a = await rl.question(q); rl.close(); return a.trim(); };
+// Only what a deployment needs. Billing, DNS and email are not requested.
+const SCOPES = 'account:read user:read workers:write workers_scripts:write d1:write ai:write'; const signedIn = () => !/not authenticated|not logged in/i.test(text(wrangler('whoami', { read: true })));
+while (!signedIn()) { await ask('\nPress Enter when you are ready. Your browser opens, and you have two minutes to sign in\n(or create a free account) and press Allow. No card is needed. '); if (wrangler(`login --scopes ${SCOPES}`).status !== 0) console.log('\nThat did not finish. If you were creating an account, finish that first and try again.'); }
 console.log('2 of 5  Database');
 const list = () => { const o = text(wrangler('d1 list --json', { read: true })), i = o.indexOf('['); try { return JSON.parse(o.slice(i, o.lastIndexOf(']') + 1)); } catch { return fail(`Cloudflare did not list the databases:\n${o}`); } };
 let db = list().find((x) => x.name === 'opspilot'); if (!db) { if (wrangler('d1 create opspilot', { read: true }).status !== 0) fail('The database could not be created. Is your Cloudflare email address confirmed?'); db = list().find((x) => x.name === 'opspilot'); } if (!db) fail('The database was not found after it was created.');
@@ -47,5 +50,5 @@ const x = await fetch(`${origin}/v1/public/explain`, { method: 'POST', headers: 
 writeFileSync(linkFile, `${origin}\nmodel answered: ${a?.engine ?? 'no'}\nsearch: ${a?.search ?? 'no'}\n${a?.note ?? ''}\n`); console.log(`\nOpsPilot is live:  ${origin}\nTry the AI:        ${origin}/ai\nLanguage model:    ${a?.engine === 'ai' ? `answered in ${(a.milliseconds / 1000).toFixed(1)} s` : (a?.note ?? 'no answer')}\nSearch by meaning: ${a?.search === 'meaning' ? 'on' : 'off'}`);
 if (!names.includes('GITHUB_CLIENT_SECRET')) {
   console.log(`\nOptional: sign-in with GitHub\nThe AI page and the demo work without it. To let people sign in, open https://github.com/settings/applications/new and enter:\n  Homepage URL                ${origin}\n  Authorization callback URL  ${origin}/v1/auth/github/callback\nThen generate a client secret there. Press Enter to skip.`);
-  const rl = createInterface({ input: process.stdin, output: process.stdout }), id = (await rl.question('Client ID: ')).trim(), s = id ? (await rl.question('Client secret: ')).trim() : ''; rl.close(); if (id && s) { secret('GITHUB_CLIENT_ID', id); secret('GITHUB_CLIENT_SECRET', s); console.log('Sign-in is on.'); } else console.log('Skipped. Run this again any time to add it.');
+  const id = await ask('Client ID: '), s = id ? await ask('Client secret: ') : ''; if (id && s) { secret('GITHUB_CLIENT_ID', id); secret('GITHUB_CLIENT_SECRET', s); console.log('Sign-in is on.'); } else console.log('Skipped. Run this again any time to add it.');
 }
